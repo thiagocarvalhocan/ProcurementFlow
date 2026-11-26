@@ -9,7 +9,7 @@ import {
 } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { MessageService } from 'primeng/api';
-import { Button, ButtonModule } from 'primeng/button';
+import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { DialogModule } from 'primeng/dialog';
 import { DropdownModule } from 'primeng/dropdown';
@@ -37,7 +37,6 @@ import { PaginatorComponent } from '../../../../shared/components/paginator/pagi
     CommonModule,
     CardModule,
     ButtonModule,
-    Button,
     InputTextModule,
     DialogModule,
     FormsModule,
@@ -106,15 +105,15 @@ export class UnitComponent {
     private messageService: MessageService,
     private activatedRoute: ActivatedRoute,
   ) {
-    const unit = this.activatedRoute.snapshot.data['unit'];
-    const url = this.router.url;
+    const idUnit = this.activatedRoute.snapshot.data['idUnit'];
+    const url = this.router.url; console.log(idUnit)
     this.mode = url.includes('view')
       ? 'view'
       : url.includes('edit')
         ? 'edit'
         : 'new';
     if (this.mode != 'new') {
-      this.unitId = unit.id;
+      this.unitId = idUnit;
     }
 
     this.form = this.formBuilder.group({
@@ -127,7 +126,7 @@ export class UnitComponent {
       processNumber: [null],
     });
 
-    this.form.patchValue(unit);
+    this.form.patchValue(idUnit);
     this.values = this.form.get('centersCost')?.value;
     this.costCenterOriginal = this.values;
 

@@ -1,3 +1,5 @@
+import { RAJ } from './../../models/RAJ';
+import { CostCenter } from '../../models/CostCenter';
 import { ActionCode, FeatureCode } from '../auth/feature-codes';
 import { MOCK_ACCOUNTS } from '../auth/mock-auth-data';
 import { FeatureAction } from '../auth/models/feature-action';
@@ -64,13 +66,31 @@ const grantFeatures = (grants: FeatureGrant[]): MockProfileFeature[] =>
     };
   });
 
+export const MOCK_RAJs: RAJ[] = [
+  { id: 1, description: 'RAJ 001' },
+  { id: 2, description: 'RAJ 002' },
+  { id: 3, description: 'RAJ 003' },
+  { id: 4, description: 'RAJ 004' },
+  { id: 5, description: 'RAJ 005' },
+  { id: 6, description: 'RAJ 006' },
+];
+
+export const MOCK_CostCenters: CostCenter[] = [
+  { id: 1, description: 'Finance' },
+  { id: 2, description: 'HR' },
+  { id: 3, description: 'Accounting' },
+  { id: 4, description: 'Logistics' },
+  { id: 5, description: 'Contracts' },
+  { id: 6, description: 'Operations' },
+];
+
 export const MOCK_UNITS: MockUnit[] = [
-  { id: 1003072, code: 'U-001', name: 'Procurement Demo Unit', regionOfficeId: 2, regionOfficeName: '02nd Regional Office', isActive: true },
-  { id: 1000000, code: 'U-002', name: 'Headquarters Unit', regionOfficeId: 1, regionOfficeName: 'Headquarters', isActive: true },
-  { id: 1001045, code: 'U-003', name: 'Accounting Support Unit', regionOfficeId: 2, regionOfficeName: '02nd Regional Office', isActive: true },
-  { id: 1002110, code: 'U-004', name: 'Logistics Unit', regionOfficeId: 3, regionOfficeName: '03rd Regional Office', isActive: true },
-  { id: 1004500, code: 'U-005', name: 'Contracts Unit', regionOfficeId: 4, regionOfficeName: '04th Regional Office', isActive: true },
-  { id: 1005800, code: 'U-006', name: 'Legacy Unit (inactive)', regionOfficeId: 5, regionOfficeName: '05th Regional Office', isActive: false },
+  { id: 1003072, code: 'U-001', name: 'Procurement Demo Unit', regionOfficeId: 2, regionOfficeName: '02nd Regional Office', isActive: true, costCenters: [{ id: 1, name: 'Finance' }] },
+  { id: 1000000, code: 'U-002', name: 'Headquarters Unit', regionOfficeId: 1, regionOfficeName: 'Headquarters', isActive: true, costCenters: [{ id: 2, name: 'HR' }] },
+  { id: 1001045, code: 'U-003', name: 'Accounting Support Unit', regionOfficeId: 2, regionOfficeName: '02nd Regional Office', isActive: true, costCenters: [{ id: 3, name: 'Accounting' }] },
+  { id: 1002110, code: 'U-004', name: 'Logistics Unit', regionOfficeId: 3, regionOfficeName: '03rd Regional Office', isActive: true, costCenters: [{ id: 4, name: 'Logistics' }] },
+  { id: 1004500, code: 'U-005', name: 'Contracts Unit', regionOfficeId: 4, regionOfficeName: '04th Regional Office', isActive: true, costCenters: [{ id: 5, name: 'Contracts' }] },
+  { id: 1005800, code: 'U-006', name: 'Legacy Unit (inactive)', regionOfficeId: 5, regionOfficeName: '05th Regional Office', isActive: false, costCenters: [] }
 ];
 
 const SEED_PROFILES: MockProfile[] = [

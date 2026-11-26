@@ -155,7 +155,8 @@ export class ProcessComponent {
   firstTableRequests: number = 0;
   lastTableRequests = <number>4;
   totalItemsTableRequests = <number>0;
-  sortBy? = <string>'';
+  submittedRequests: any[] = [];
+  sortBy? = <string>'' ;
   sortDirection? = <string>'';
   options = [
     { label: 10, value: 10 },

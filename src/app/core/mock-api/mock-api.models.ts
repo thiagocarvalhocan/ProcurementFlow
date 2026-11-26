@@ -7,6 +7,7 @@ export interface MockUnit {
   regionOfficeId: number;
   regionOfficeName: string;
   isActive: boolean;
+  costCenters: Array<{ id: number; name: string }> | undefined;
 }
 
 export interface MockProfileSummary {

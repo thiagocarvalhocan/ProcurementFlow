@@ -7,7 +7,7 @@ import {
   ReactiveFormsModule,
 } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
-import { Button, ButtonModule } from 'primeng/button';
+import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { DialogModule } from 'primeng/dialog';
 import { DropdownModule } from 'primeng/dropdown';
@@ -38,7 +38,6 @@ import { ToastModule } from 'primeng/toast';
     CommonModule,
     CardModule,
     ButtonModule,
-    Button,
     InputTextModule,
     DialogModule,
     FormsModule,

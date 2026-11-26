@@ -1,3 +1,4 @@
+import { Table, TableModule } from 'primeng/table';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, ViewChild } from '@angular/core';
 import {
@@ -8,7 +9,6 @@ import {
 } from '@angular/forms';
 import { CardModule } from 'primeng/card';
 import { DialogModule } from 'primeng/dialog';
-import { Table, TableModule } from 'primeng/table';
 import { ToastModule } from 'primeng/toast';
 import { IconCloseSquareComponent } from '../../components/icons/icon-close-square/icon-close-square.component';
 import { Button } from 'primeng/button';
@@ -53,7 +53,6 @@ import { PaginatorComponent } from '../../shared/components/paginator/paginator.
     ReactiveFormsModule,
     CalendarModule,
     CardModule,
-    TableModule,
     DialogModule,
     IconCloseSquareComponent,
     Button,
@@ -64,6 +63,7 @@ import { PaginatorComponent } from '../../shared/components/paginator/paginator.
     IconAddSquareComponent,
     PaginatorModule,
     TooltipModule,
+    PaginatorComponent,
     IconSearchNormalComponent,
     IconCleanComponent,
     IconCalendarComponent,
@@ -73,6 +73,7 @@ import { PaginatorComponent } from '../../shared/components/paginator/paginator.
     AddEditAdvanceRequestComponent,
     PaginatorComponent,
     DropdownModule,
+    TableModule
   ],
   providers: [MessageService],
   templateUrl: './advance-request.component.html',

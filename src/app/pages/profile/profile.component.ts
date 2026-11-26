@@ -394,7 +394,7 @@ export class ProfileComponent {
       value = input?.value ?? '';
     }
 
-    this.showInputEmail = value.toLowerCase().includes('administrador');
+    this.showInputEmail = value.toLowerCase().includes('administrator');
   }
 
   save() {

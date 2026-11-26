@@ -97,7 +97,7 @@
     </ng-template>
     <ng-template pTemplate="footer"> </ng-template>
     <ng-template pTemplate="paginatorleft">
-      <span>{{ totalItensProcessMain }} itens</span>
+      <span>{{ totalItemsProcessMain }} itens</span>
     </ng-template>
     <ng-template pTemplate="emptymessage">
       <tr>
@@ -238,7 +238,7 @@
               !userPermissionService.hasPermission(
                 'ProcessesUnit',
                 'Edit'
-              ) && !(item?.userAccountantId == currentUser.id)
+              ) && !(item?.userAccountantId == currentUser?.id)
             ">
             <app-icon-edit2 />
           </p-button>

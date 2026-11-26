@@ -29,7 +29,7 @@
         'RequestMessage',
         'View'
       )
-    " (onLazyLoad)="getFixedMessages($event)" [lazy]="true" [value]="fixedMessages" [Paginator]="false">
+    " (onLazyLoad)="getFixedMessages($event)" [lazy]="true" [value]="fixedMessages" [paginator]="false">
     <ng-template pTemplate="header">
       <tr>
         @for (item of headersTableFixedMessage; track item.title) {
@@ -239,7 +239,7 @@
         'RequestMessage',
         'View'
       )
-    " (onLazyLoad)="getDynamicMessages($event)" [lazy]="true" [value]="dynamicMessages" [Paginator]="false">
+    " (onLazyLoad)="getDynamicMessages($event)" [lazy]="true" [value]="dynamicMessages" [paginator]="false">
     <ng-template pTemplate="header">
       <tr>
         @for (item of headersTableDynamicMessage; track item.title) {
