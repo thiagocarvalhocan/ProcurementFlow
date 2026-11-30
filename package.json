@@ -30,11 +30,12 @@
     "quill": "^2.0.2",
     "rxjs": "^7.8.1",
     "tslib": "^2.3.0",
+    "xlsx": "^0.18.5",
     "zone.js": "~0.14.3"
   },
   "devDependencies": {
-    "@angular-devkit/build-angular": "18.2.20",
-    "@angular/cli": "18.2.20",
+    "@angular-devkit/build-angular": "18.2.0",
+    "@angular/cli": "18.2.0",
     "@angular/compiler-cli": "^18.2.0",
     "@types/inputmask": "^5.0.7",
     "@types/jasmine": "~5.1.0",
