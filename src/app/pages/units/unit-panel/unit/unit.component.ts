@@ -90,6 +90,15 @@ export class UnitComponent {
   costCentersPaginated: CostCenter[] = [];
   unitId: number | null = null;
 
+  get costCentersAvailable(): CostCenter[] {
+    const linkedIds = new Set(
+      (this.form.get('centersCost')?.value ?? []).map(
+        (c: CostCenter) => c.id,
+      ),
+    );
+    return (this.costCenters ?? []).filter((cc) => !linkedIds.has(cc.id));
+  }
+
   headersTableCostCenters = [
     { title: 'Code', key: 'id' },
     { title: 'Descrition', key: 'description' },
@@ -105,7 +114,8 @@ export class UnitComponent {
     private messageService: MessageService,
     private activatedRoute: ActivatedRoute,
   ) {
-    const idUnit = this.activatedRoute.snapshot.data['idUnit'];
+    const resolvedUnit = this.activatedRoute.snapshot.data['unidade'];
+    const idUnit = resolvedUnit?.id;
     const url = this.router.url; console.log(idUnit)
     this.mode = url.includes('view')
       ? 'view'
@@ -120,13 +130,21 @@ export class UnitComponent {
       id: [null],
       sofUnitDescription: [null, Validators.required],
       rajId: [null, Validators.required],
-      centersCost: [null],
+      centersCost: [[]],
       descriptionRaj: [null],
       nameUserOwnerUnit: [null],
       processNumber: [null],
     });
 
-    this.form.patchValue(idUnit);
+    if (resolvedUnit) {
+      this.form.patchValue({
+        id: resolvedUnit.id,
+        sofUnitDescription: resolvedUnit.sofUnitDescription ?? resolvedUnit.name,
+        rajId: resolvedUnit.rajId ?? null,
+        descriptionRaj: resolvedUnit.rajDescription ?? null,
+        centersCost: resolvedUnit.costCenters ?? [],
+      });
+    }
     this.values = this.form.get('centersCost')?.value;
     this.costCenterOriginal = this.values;
 
@@ -147,6 +165,10 @@ export class UnitComponent {
 
     this.getRajs();
     this.getCostCenters();
+
+    if (this.unitId && this.values) {
+      this.search();
+    }
   }
 
   getRajs() {
@@ -241,6 +263,7 @@ export class UnitComponent {
     this.unitService.getCentersCostByUnit(this.unitId, payload).subscribe({
       next: (response) => {
         this.costCentersPaginated = response.data;
+        console.log(this.costCentersPaginated)
 
         this.totalItems = response.totalElements;
         this.first = event?.first || 0;
@@ -348,20 +371,18 @@ export class UnitComponent {
         this.formUnlink.get('costCenter')?.value,
       )
       .subscribe({
-        next: (response) => {
-          const centersCost = this.form.get('centersCost')?.value;
-          centersCost.push(
-            this.costCenters?.find(
-              (item) => item.id == this.formUnlink.get('costCenter')?.value,
-            ),
-          );
-          this.form.get('centersCost')?.setValue(centersCost);
+        next: () => {
+          // Recarrega os centros de custo do servidor (fonte da verdade)
           this.search();
           this.messageService.add({
             severity: 'success',
             summary: 'Success',
             detail: 'Center de cost vinculado com success',
           });
+          // Reset formUnlink to allow selecting a new cost center
+          this.formUnlink.get('costCenter')?.setValue(null);
+          this.formUnlink.get('costCenter')?.markAsUntouched();
+          this.formUnlink.get('costCenter')?.markAsPristine();
         },
         error: (error) => {
           this.messageService.add({
@@ -391,20 +412,21 @@ export class UnitComponent {
         this.formUnlink.get('costCenter')?.value,
       )
       .subscribe({
-        next: (response) => {
-          const costCenter = this.formUnlink.get('costCenter')?.value;
-          const centersCost = this.form.get('centersCost')?.value;
-          this.form
-            .get('centersCost')
-            ?.setValue(
-              centersCost.filter((item: CostCenter) => item.id != costCenter),
-            );
+        next: () => {
+          // Recarrega os centros de custo do servidor (fonte da verdade)
           this.search();
           this.messageService.add({
             severity: 'success',
             summary: 'Success',
             detail: 'Center de cost desvinculado com success',
           });
+          // Reset formUnlink after unlink
+          this.formUnlink.get('costCenter')?.setValue(null);
+          this.formUnlink.get('unlinkReason')?.setValue('');
+          this.formUnlink.get('costCenter')?.markAsUntouched();
+          this.formUnlink.get('costCenter')?.markAsPristine();
+          this.formUnlink.get('unlinkReason')?.markAsUntouched();
+          this.formUnlink.get('unlinkReason')?.markAsPristine();
         },
         error: (error) => {
           this.messageService.add({

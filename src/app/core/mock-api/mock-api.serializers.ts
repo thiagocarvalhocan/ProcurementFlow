@@ -120,10 +120,11 @@ export function paginate(
   };
 }
 
-export function serializeUnit(unit: MockUnit): MockRow {
+export function serializeUnit(unit: any): MockRow {
   return {
     ...unit,
-    unitName: unit.name,
+    unitName: unit.sofUnitDescription ?? unit.name,
+    sofUnitDescription: unit.sofUnitDescription ?? unit.name,
   };
 }
 

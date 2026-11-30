@@ -53,7 +53,7 @@
     <div class="flex flex-col justify-between items-end gap-4 md:flex-row" *ngIf="mode != 'view'">
       <div class="w-[100%]" [formGroup]="formUnlink">
         <div class="custom-tablesubtitle gap-1">Code/ Description</div>
-        <p-dropdown id="rajCostCenter" class="w-full" [options]="costCenters" optionValue="id" optionLabel="description"
+        <p-dropdown id="rajCostCenter" class="w-full" [options]="costCentersAvailable" optionValue="id" optionLabel="description"
           formControlName="costCenter" placeholder="Select" virtualScroll="true" virtualScrollItemSize="40"
           autoWidth="false" [style]="{ width: '100%' }">
         </p-dropdown>

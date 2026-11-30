@@ -316,7 +316,7 @@ function createUser(body: unknown): MockUser {
     phone: String(pick(body, ['phone']) ?? ''),
     isActive: active === undefined ? true : Boolean(active),
     unitId,
-    unitName: unit?.name ?? 'Procurement Demo Unit',
+    unitName: unit?.sofUnitDescription ?? 'Procurement Demo Unit',
     profiles: toProfileSummaries(pick(body, ['profiles'])),
     createdAt: nowIso(),
     updatedAt: nowIso(),
@@ -352,7 +352,7 @@ function updateUser(
 
   if (unit) {
     target.unitId = unit.id;
-    target.unitName = unit.name;
+    target.unitName = unit.sofUnitDescription;
   }
 
   const profiles = toProfileSummaries(pick(body, ['profiles']));
@@ -589,8 +589,8 @@ function handleUnits(
 
     const units = [...MOCK_UNITS].sort((left, right) =>
       descending
-        ? right.name.localeCompare(left.name)
-        : left.name.localeCompare(right.name),
+        ? right.sofUnitDescription.localeCompare(left.sofUnitDescription)
+        : left.sofUnitDescription.localeCompare(right.sofUnitDescription),
     );
 
     return ok(units.map(serializeUnit));
@@ -680,7 +680,7 @@ function handleUnits(
       {
         idOwnership: 1,
         unitId: unitIndex,
-        unitName: unit.name,
+        unitName: unit.sofUnitDescription,
         ownerName: 'Alice Administrator',
         ownerEmployeeId: '334444',
         ownerRegistration: '334444',
@@ -692,7 +692,7 @@ function handleUnits(
       {
         idOwnership: 2,
         unitId: unitIndex,
-        unitName: unit.name,
+        unitName: unit.sofUnitDescription,
         ownerName: 'System',
         ownerEmployeeId: null,
         ownerRegistration: null,
@@ -738,15 +738,16 @@ function handleUnits(
       regionOfficeId: payload?.regionOfficeId ?? 2,
       regionOfficeName: payload?.regionOfficeName ?? '02nd Regional Office',
       isActive: payload?.isActive ?? true,
-      sofUnitDescription: payload?.sofUnitDescription ?? '',
       rajId: payload?.rajId ?? 1,
-      responsibleUserName: payload?.responsibleUserName ?? '',
-      processNumber: payload?.processNumber ?? '',
-      rajDescription: payload?.rajDescription ?? '',
+      rajDescription: payload?.rajDescription ?? 'RAJ 001',
+      sofUnitDescription: payload?.sofUnitDescription ?? '',
       costCenters: payload?.costCenters ?? [],
+      createdAt: nowIso(),
+      updatedAt: nowIso(),
     };
 
     MOCK_UNITS.push(newUnit);
+    persist('units_v1', MOCK_UNITS);
     return created(serializeUnit(newUnit));
   }
 
@@ -759,7 +760,8 @@ function handleUnits(
     }
 
     const payload = context.body as any;
-    Object.assign(target, payload, { id: unitIndex });
+    Object.assign(target, payload, { id: unitIndex, updatedAt: nowIso() });
+    persist('units_v1', MOCK_UNITS);
     return ok({ ...target });
   }
 
@@ -777,6 +779,24 @@ function handleUnits(
       return failure(404, 'Unit ' + unitIndex + ' was not found');
     }
 
+    const centerCostToLink = toNumber(segments[3]);
+    const costCenters = unit.costCenters ?? [];
+
+    if (costCenters.some((cc) => cc.id === centerCostToLink)) {
+      return ok({ unitId: unit.id, linked: true });
+    }
+
+    const centerCost = MOCK_CostCenters.find((cc) => cc.id === centerCostToLink);
+
+    if (!centerCost) {
+      return failure(404, 'CostCenter ' + centerCostToLink + ' was not found');
+    }
+
+    costCenters.push({ id: centerCost.id, description: centerCost.description });
+    unit.costCenters = costCenters;
+    unit.updatedAt = nowIso();
+    persist('units_v1', MOCK_UNITS);
+
     return ok({ unitId: unit.id, linked: true });
   }
 
@@ -793,6 +813,12 @@ function handleUnits(
     if (!unit) {
       return failure(404, 'Unit ' + unitIndex + ' was not found');
     }
+
+    const centerCostToUnlink = toNumber(segments[3]);
+    unit.costCenters = (unit.costCenters ?? []).filter(
+      (cc) => cc.id !== centerCostToUnlink,
+    );
+    persist('units_v1', MOCK_UNITS);
 
     return ok({ unitId: unit.id, unlinked: true });
   }
@@ -812,6 +838,9 @@ function handleUnits(
 
     const payload = context.body as { idUserOwner?: number };
 
+    unit.updatedAt = nowIso();
+    persist('units_v1', MOCK_UNITS);
+
     return ok({
       unitId: unit.id,
       ownerId: payload?.idUserOwner ?? null,
@@ -826,7 +855,17 @@ function handleUnits(
     unitIndex !== undefined &&
     normalize(segments[2]) === 'activate'
   ) {
+    const unit = MOCK_UNITS.find((item) => item.id === unitIndex);
+
+    if (!unit) {
+      return failure(404, 'Unit ' + unitIndex + ' was not found');
+    }
+
     const payload = context.body as { idUserOwner?: number };
+
+    unit.isActive = true;
+    unit.updatedAt = nowIso();
+    persist('units_v1', MOCK_UNITS);
 
     return ok({
       unitId: unitIndex,
@@ -842,7 +881,17 @@ function handleUnits(
     unitIndex !== undefined &&
     normalize(segments[2]) === 'deactivate'
   ) {
+    const unit = MOCK_UNITS.find((item) => item.id === unitIndex);
+
+    if (!unit) {
+      return failure(404, 'Unit ' + unitIndex + ' was not found');
+    }
+
     const payload = context.body as { idUserOwner?: number };
+
+    unit.isActive = false;
+    unit.updatedAt = nowIso();
+    persist('units_v1', MOCK_UNITS);
 
     return ok({
       unitId: unitIndex,
