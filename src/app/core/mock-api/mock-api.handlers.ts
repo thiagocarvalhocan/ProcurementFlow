@@ -34,6 +34,7 @@ import {
 
 import { CostCenter as SerializeCostCenter } from '../../models/CostCenter';
 import { RAJ } from '../../models/RAJ';
+import { ActionCode } from '../auth/feature-codes';
 
 const STORAGE_PREFIX = 'procurementflow_mock_';
 
@@ -282,22 +283,46 @@ function excelResponse(): HttpResponse<unknown> {
 function toProfileSummaries(source: unknown): MockProfileSummary[] {
   if (!Array.isArray(source)) return [];
 
-  return source
-    .map((item) => {
-      const id = toNumber(pick(item, ['id'])) ?? toNumber(item);
+  const summaries: MockProfileSummary[] = [];
 
-      if (id === undefined) return undefined;
+  for (const item of source) {
+    const id = toNumber(pick(item, ['id'])) ?? toNumber(item);
 
-      const known = MOCK_PROFILES.find((profile) => profile.id === id);
+    if (id === undefined) continue;
 
-      return {
+    let known = MOCK_PROFILES.find((profile) => profile.id === id);
+
+    if (!known) {
+      known = {
         id,
-        name: String(
-          pick(item, ['description', 'name', 'text']) ?? known?.name ?? '',
-        ),
-      };
-    })
-    .filter((profile): profile is MockProfileSummary => profile !== undefined);
+        name: String(pick(item, ['description', 'name', 'text']) ?? `Profile ${id}`),
+        description: String(pick(item, ['description', 'text']) ?? ''),
+        accessDeniedEmail: 'support@procurementflow.demo',
+        allowEditing: true,
+        features: [
+          {
+            id: 1,
+            name: 'User Management',
+            code: 'Users',
+            actions: [
+              { id: 1, description: ActionCode.View, code: ActionCode.View, isActive: true },
+            ],
+          },
+        ],
+        createdAt: nowIso(),
+        updatedAt: nowIso(),
+      } as MockProfile;
+      MOCK_PROFILES.push(known);
+      persist('profiles_v1', MOCK_PROFILES);
+    }
+
+    summaries.push({
+      id: known!.id,
+      name: String(pick(item, ['description', 'name', 'text']) ?? known!.name),
+    });
+  }
+
+  return summaries;
 }
 
 function createUser(body: unknown): MockUser {
@@ -401,12 +426,21 @@ function handleProfiles(
     }
 
     if (!action) {
+      // Count how many users have each profile
+      const userProfileCounts: Record<number, number> = {};
+      MOCK_USERS.forEach((user) => {
+        (user.profiles ?? []).forEach((p) => {
+          userProfileCounts[p.id] = (userProfileCounts[p.id] ?? 0) + 1;
+        });
+      });
+
       return ok(
         MOCK_PROFILES.map((profile) => ({
           id: profile.id,
           name: profile.name,
           description: profile.description,
           text: profile.description,
+          userCount: userProfileCounts[profile.id] ?? 0,
         })),
       );
     }

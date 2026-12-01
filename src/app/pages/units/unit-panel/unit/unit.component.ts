@@ -116,7 +116,7 @@ export class UnitComponent {
   ) {
     const resolvedUnit = this.activatedRoute.snapshot.data['unidade'];
     const idUnit = resolvedUnit?.id;
-    const url = this.router.url; console.log(idUnit)
+    const url = this.router.url;
     this.mode = url.includes('view')
       ? 'view'
       : url.includes('edit')
@@ -263,7 +263,6 @@ export class UnitComponent {
     this.unitService.getCentersCostByUnit(this.unitId, payload).subscribe({
       next: (response) => {
         this.costCentersPaginated = response.data;
-        console.log(this.costCentersPaginated)
 
         this.totalItems = response.totalElements;
         this.first = event?.first || 0;

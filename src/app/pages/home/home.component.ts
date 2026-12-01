@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -8,6 +8,7 @@ import { ProgressBarModule } from 'primeng/progressbar';
 import { TagModule } from 'primeng/tag';
 
 import { UserPermissionService } from '../../services/user-permission.service';
+import { DashboardService } from '../../services/dashboard.service';
 
 import * as XLSX from 'xlsx';
 
@@ -26,7 +27,7 @@ import * as XLSX from 'xlsx';
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
 })
-export class HomeComponent {
+export class HomeComponent implements OnInit {
   user: any;
 
   currentYear = new Date().getFullYear();
@@ -41,44 +42,48 @@ export class HomeComponent {
   // USERS
   // ==========================
 
-  totalUsers = 48;
+  totalUsers = 0;
 
-  activeUsers = 39;
+  activeUsers = 0;
 
-  inactiveUsers = 9;
+  inactiveUsers = 0;
 
   get activeUsersPercentage(): number {
-    return Math.round((this.activeUsers / this.totalUsers) * 100);
+    return this.totalUsers > 0
+      ? Math.round((this.activeUsers / this.totalUsers) * 100)
+      : 0;
   }
 
   get inactiveUsersPercentage(): number {
-    return Math.round((this.inactiveUsers / this.totalUsers) * 100);
+    return this.totalUsers > 0
+      ? Math.round((this.inactiveUsers / this.totalUsers) * 100)
+      : 0;
   }
 
   // ==========================
   // UNITS
   // ==========================
 
-  totalUnits = 8;
+  totalUnits = 0;
 
   // ==========================
   // ADVANCE REQUEST
   // ==========================
 
-  currentMonthHasAdvanceRequest = true;
+  currentMonthHasAdvanceRequest = false;
 
   months = [
-    { name: 'Jan', exists: true },
-    { name: 'Feb', exists: true },
+    { name: 'Jan', exists: false },
+    { name: 'Feb', exists: false },
     { name: 'Mar', exists: false },
-    { name: 'Apr', exists: true },
-    { name: 'May', exists: true },
+    { name: 'Apr', exists: false },
+    { name: 'May', exists: false },
     { name: 'Jun', exists: false },
-    { name: 'Jul', exists: true },
-    { name: 'Aug', exists: true },
+    { name: 'Jul', exists: false },
+    { name: 'Aug', exists: false },
     { name: 'Sep', exists: false },
-    { name: 'Oct', exists: true },
-    { name: 'Nov', exists: true },
+    { name: 'Oct', exists: false },
+    { name: 'Nov', exists: false },
     { name: 'Dec', exists: false },
   ];
 
@@ -86,40 +91,14 @@ export class HomeComponent {
   // PROFILES
   // ==========================
 
-  profiles = [
-    {
-      name: 'Administrators',
-      count: 4,
-      percentage: 8,
-      icon: 'pi-shield',
-      iconColor: 'text-red-600',
-      iconBackground: 'bg-red-50',
-    },
-    {
-      name: 'Managers',
-      count: 8,
-      percentage: 17,
-      icon: 'pi-briefcase',
-      iconColor: 'text-blue-600',
-      iconBackground: 'bg-blue-50',
-    },
-    {
-      name: 'Approvers',
-      count: 12,
-      percentage: 25,
-      icon: 'pi-check-circle',
-      iconColor: 'text-green-600',
-      iconBackground: 'bg-green-50',
-    },
-    {
-      name: 'Requesters',
-      count: 24,
-      percentage: 50,
-      icon: 'pi-user',
-      iconColor: 'text-[#0F4C5C]',
-      iconBackground: 'bg-cyan-50',
-    },
-  ];
+  profiles: Array<{
+    name: string;
+    count: number;
+    percentage: number;
+    icon: string;
+    iconColor: string;
+    iconBackground: string;
+  }> = [];
 
   // ==========================
   // USERS CHART
@@ -127,12 +106,11 @@ export class HomeComponent {
 
   usersChartData = {
     labels: ['Active', 'Inactive'],
-
     datasets: [
       {
-        data: [this.activeUsers, this.inactiveUsers],
+        data: [0, 0],
         backgroundColor: ['#16A34A', '#BD2130'],
-        hoverBackgroundColor: ['#15803D', '#EA580C'],
+        hoverBackgroundColor: ['#15803D', '#a01a27'],
       },
     ],
   };
@@ -156,7 +134,7 @@ export class HomeComponent {
 
     elements: {
       arc: {
-        hoverOffset: 20,
+        hoverOffset: 12,
         borderWidth: 0,
       },
     },
@@ -180,46 +158,18 @@ export class HomeComponent {
   // UNITS / PROCESSES
   // ==========================
 
-  units = [
-    {
-      name: 'Finance',
-      processes: 18,
-      percentage: 90,
-    },
-    {
-      name: 'Procurement',
-      processes: 14,
-      percentage: 70,
-    },
-    {
-      name: 'IT',
-      processes: 11,
-      percentage: 55,
-    },
-    {
-      name: 'Human Resources',
-      processes: 8,
-      percentage: 40,
-    },
-    {
-      name: 'Operations',
-      processes: 6,
-      percentage: 30,
-    },
-  ];
+  units: Array<{ name: string; processes: number; percentage: number }> = [];
 
   get totalActiveProcesses(): number {
     return this.units.reduce((total, unit) => total + unit.processes, 0);
   }
 
-  processesByUnitChartData = {
-    labels: this.units.map((unit) => unit.name),
-
+  processesByUnitChartData: any = {
+    labels: [] as string[],
     datasets: [
       {
         label: `Active Processes (${this.currentYear})`,
-
-        data: this.units.map((unit) => unit.processes),
+        data: [] as number[],
       },
     ],
   };
@@ -246,8 +196,100 @@ export class HomeComponent {
     },
   };
 
-  constructor(private userPermissionService: UserPermissionService) {
+  constructor(
+    private userPermissionService: UserPermissionService,
+    private dashboardService: DashboardService,
+  ) {
     this.user = this.userPermissionService.getCurrentUser();
+  }
+
+  ngOnInit(): void {
+    this.dashboardService.getDashboardOverview().subscribe({
+      next: (overview) => {
+        // Users
+        this.totalUsers = overview.users.total;
+        this.activeUsers = overview.users.active;
+        this.inactiveUsers = overview.users.inactive;
+
+        // Units
+        this.totalUnits = overview.units.total;
+
+        // Profiles
+        const profileIcons: Record<string, { icon: string; iconColor: string; iconBackground: string }> = {
+          'super administrator': { icon: 'pi-shield', iconColor: 'text-red-600', iconBackground: 'bg-red-50' },
+          'procurement manager': { icon: 'pi-briefcase', iconColor: 'text-blue-600', iconBackground: 'bg-blue-50' },
+          'procurement analyst': { icon: 'pi-check-circle', iconColor: 'text-green-600', iconBackground: 'bg-green-50' },
+          'accountant': { icon: 'pi-user', iconColor: 'text-[#0F4C5C]', iconBackground: 'bg-cyan-50' },
+          'read-only viewer': { icon: 'pi-eye', iconColor: 'text-gray-600', iconBackground: 'bg-gray-50' },
+        };
+
+        const totalProfileCount = overview.profiles.reduce(
+          (sum, p) => sum + p.count,
+          0,
+        );
+        this.profiles = overview.profiles.map((p) => {
+          const style = profileIcons[p.name.toLowerCase()] ?? {
+            icon: 'pi-users',
+            iconColor: 'text-indigo-600',
+            iconBackground: 'bg-indigo-50',
+          };
+          return {
+            name: p.name,
+            count: p.count,
+            percentage: totalProfileCount > 0 ? Math.round((p.count / totalProfileCount) * 100) : 0,
+            icon: style.icon,
+            iconColor: style.iconColor,
+            iconBackground: style.iconBackground,
+          };
+        });
+
+        // Users Chart
+        this.usersChartData = {
+          labels: ['Active', 'Inactive'],
+          datasets: [
+            {
+              data: [this.activeUsers, this.inactiveUsers],
+              backgroundColor: ['#16A34A', '#BD2130'],
+              hoverBackgroundColor: ['#15803D', '#a01a27'],
+            },
+          ],
+        };
+
+        // Advance Requests
+        this.currentMonthHasAdvanceRequest =
+          overview.advanceRequests.hasAdvanceRequest;
+        this.months = overview.advanceRequests.months;
+
+        // Units / Processes
+        this.units = this.buildUnitsFromMock();
+        this.processesByUnitChartData = {
+          labels: this.units.map((unit) => unit.name),
+          datasets: [
+            {
+              label: `Active Processes (${this.currentYear})`,
+              data: this.units.map((unit) => unit.processes),
+            },
+          ],
+        };
+      },
+      error: () => {
+        // Keep default values if API fails
+      },
+    });
+  }
+
+  private buildUnitsFromMock(): Array<{
+    name: string;
+    processes: number;
+    percentage: number;
+  }> {
+    return [
+      { name: 'Finance', processes: 0, percentage: 0 },
+      { name: 'Procurement', processes: 0, percentage: 0 },
+      { name: 'IT', processes: 0, percentage: 0 },
+      { name: 'Human Resources', processes: 0, percentage: 0 },
+      { name: 'Operations', processes: 0, percentage: 0 },
+    ];
   }
 
   // ==========================
