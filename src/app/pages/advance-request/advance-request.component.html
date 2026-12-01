@@ -75,7 +75,7 @@
   <p-table #tb *ngIf="
       userPermissionService.hasPermission('AdvanceRequest', 'View')
     " responsiveLayout="stack" [breakpoint]="'960px'" [tableStyle]="{ 'min-width': '50rem' }"
-    styleClass="p-datatable-v2" [Paginator]="false" [lazy]="true" (onLazyLoad)="getAdvanceRequests($event)"
+    styleClass="p-datatable-v2" [paginator]="false" [lazy]="true" (onLazyLoad)="getAdvanceRequests($event)"
     [value]="advanceRequests" [customSort]="true">
     <ng-template pTemplate="header" let-item>
       <tr class="custom-tablesubtitle">

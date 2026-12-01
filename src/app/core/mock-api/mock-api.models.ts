@@ -3,10 +3,15 @@ import { FeatureAction } from '../auth/models/feature-action';
 export interface MockUnit {
   id: number;
   code: string;
-  name: string;
+  sofUnitDescription: string;
   regionOfficeId: number;
   regionOfficeName: string;
   isActive: boolean;
+  rajId?: number;
+  rajDescription?: string;
+  costCenters: Array<{ id: number; description: string }> | undefined;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface MockProfileSummary {

@@ -11,7 +11,7 @@ import {
 } from '@angular/forms';
 import { Table, TableModule } from 'primeng/table';
 import { DialogModule } from 'primeng/dialog';
-import { Button, ButtonModule } from 'primeng/button';
+import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { CommonModule, DatePipe } from '@angular/common';
 import { MessageService } from 'primeng/api';
@@ -37,7 +37,6 @@ import { PaginatorComponent } from '../../../../shared/components/paginator/pagi
     TooltipModule,
     CardModule,
     ButtonModule,
-    Button,
     DialogModule,
     FormsModule,
     TableModule,
@@ -46,7 +45,6 @@ import { PaginatorComponent } from '../../../../shared/components/paginator/pagi
     RouterModule,
     DropdownModule,
     InputSwitchModule,
-    DropdownModule,
     PaginatorModule,
     ToastModule,
     TagModule,
@@ -136,7 +134,7 @@ export class UserLinkComponent {
     private activatedRoute: ActivatedRoute,
     private datePipe: DatePipe,
   ) {
-    const unit = this.activatedRoute.snapshot.data['unit'];
+    const idUnit = this.activatedRoute.snapshot.data['idUnit'];
     const url = this.router.url;
     this.mode = url.includes('view')
       ? 'view'
@@ -156,7 +154,7 @@ export class UserLinkComponent {
     if (this.mode == 'view') {
       this.formChangeOwner.disable();
     }
-    this.idUnit = unit.id;
+    this.idUnit = idUnit;
 
     this.getUsersPaginated();
     this.getUsers();

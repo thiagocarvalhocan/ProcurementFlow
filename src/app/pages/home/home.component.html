@@ -1,8 +1,361 @@
 <div>
-  <div class="ml-4 mb-4 text-2xl font-bold flex">
-    Welcome,&nbsp;
-    <p class="text-[#0F4C5C]">{{ user?.name }}!</p>
+  <!-- HEADER -->
+  <div class="pl-4 mb-5 flex flex-col gap-1">
+    <h2 class="font-card-title-bold tracking-tight text-gray-800">
+      Welcome back,
+      <span class="text-[#0F4C5C]">{{ user?.name }}</span>
+    </h2>
+
+    <p class="text-xs text-gray-500">
+      Procurement and budget management overview
+    </p>
   </div>
-  <div class="grid gap-6 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+
+
+  <!-- ============================= -->
+  <!-- KPI CARDS -->
+  <!-- ============================= -->
+
+
+  <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4 mb-6">
+
+    <!-- USERS -->
+    <p-card styleClass="h-full">
+      <div class="flex h-full min-h-[100px] items-start justify-between">
+        <div>
+          <span class="text-sm text-gray-500">Total Users</span>
+          <div class="mt-2 text-3xl font-bold">{{ totalUsers }}</div>
+        </div>
+
+        <div class="flex h-11 w-11 items-center justify-center rounded-full bg-blue-50 text-blue-600">
+          <i class="pi pi-users text-xl"></i>
+        </div>
+      </div>
+    </p-card>
+
+    <!-- ACTIVE USERS -->
+    <p-card styleClass="h-full">
+      <div class="flex h-full min-h-[100px] flex-col justify-between">
+        <div class="flex items-start justify-between">
+          <div>
+            <span class="text-sm text-gray-500">Active Users</span>
+            <div class="mt-2 text-3xl font-bold text-green-600">{{ activeUsers }}</div>
+          </div>
+
+          <div class="flex h-11 w-11 items-center justify-center rounded-full bg-green-50 text-green-600">
+            <i class="pi pi-user text-xl"></i>
+          </div>
+        </div>
+
+        <div class="mt-3">
+          <p-progressBar [value]="activeUsersPercentage" [showValue]="false" styleClass="active-users-progress">
+          </p-progressBar>
+        </div>
+
+        <div class="mt-2 text-xs text-gray-500">
+          {{ activeUsersPercentage }}% of users are active
+        </div>
+      </div>
+    </p-card>
+
+    <!-- INACTIVE USERS -->
+    <p-card styleClass="h-full">
+      <div class="flex h-full min-h-[100px] flex-col justify-between">
+        <div class="flex items-start justify-between">
+          <div>
+            <span class="text-sm text-gray-500">Inactive Users</span>
+            <div class="mt-2 text-3xl font-bold text-[#BD2130]">{{ inactiveUsers }}</div>
+          </div>
+
+          <div class="flex h-11 w-11 items-center justify-center rounded-full bg-orange-50 text-[#BD2130]">
+            <i class="pi pi-user-minus text-xl"></i>
+          </div>
+        </div>
+
+        <div class="mt-3 text-xs text-gray-500">
+          {{ inactiveUsersPercentage }}% of total users
+        </div>
+      </div>
+    </p-card>
+
+    <!-- UNITS -->
+    <p-card styleClass="h-full">
+      <div class="flex h-full min-h-[100px] flex-col justify-between">
+        <div class="flex items-start justify-between">
+          <div>
+            <span class="text-sm text-gray-500">Units</span>
+            <div class="mt-2 text-3xl font-bold text-[#0F4C5C]">{{ totalUnits }}</div>
+          </div>
+
+          <div class="flex h-11 w-11 items-center justify-center rounded-full bg-cyan-50 text-[#0F4C5C]">
+            <i class="pi pi-building text-xl"></i>
+          </div>
+        </div>
+
+        <div class="mt-3 text-xs text-gray-500">
+          Registered organizational units
+        </div>
+      </div>
+    </p-card>
+
   </div>
+
+
+  <!-- ============================= -->
+  <!-- USERS + PROFILES -->
+  <!-- ============================= -->
+
+  <div class="grid grid-cols-1 gap-6 lg:grid-cols-2 mb-6">
+
+    <!-- USERS CHART -->
+    <p-card header="Users Overview">
+
+      <div class="h-[280px]">
+        <p-chart type="doughnut" [data]="usersChartData" [options]="usersChartOptions">
+        </p-chart>
+      </div>
+
+      <div class="mt-4 flex justify-end">
+
+        <p-button label="Export Users" icon="pi pi-file-excel" severity="success" [outlined]="true"
+          (onClick)="exportUsers()">
+        </p-button>
+
+      </div>
+
+    </p-card>
+
+
+    <!-- PROFILES -->
+    <p-card header="Profiles">
+
+      <div class="grid grid-cols-2 gap-4">
+
+        @for (profile of profiles; track profile.name) {
+
+        <div class="rounded-xl border border-gray-200 bg-gray-50 p-4">
+
+          <div class="flex items-center justify-between">
+
+            <div class="flex h-10 w-10 items-center justify-center rounded-lg" [ngClass]="profile.iconBackground">
+
+              <i class="pi" [ngClass]="[
+                    profile.icon,
+                    profile.iconColor
+                  ]">
+              </i>
+
+            </div>
+
+            <span class="text-2xl font-bold">
+              {{ profile.count }}
+            </span>
+
+          </div>
+
+          <div class="mt-3 text-sm font-medium">
+            {{ profile.name }}
+          </div>
+
+          <div class="mt-2">
+            <p-progressBar [value]="profile.percentage" [showValue]="false" styleClass="h-1">
+            </p-progressBar>
+          </div>
+
+          <div class="mt-1 text-xs text-gray-500">
+            {{ profile.percentage }}% of users
+          </div>
+
+        </div>
+
+        }
+
+      </div>
+
+    </p-card>
+
+  </div>
+
+
+  <!-- ============================= -->
+  <!-- ADVANCE REQUEST -->
+  <!-- ============================= -->
+
+  <div class="grid grid-cols-1 gap-6 lg:grid-cols-2 mb-6">
+
+    <!-- CURRENT MONTH -->
+    <p-card header="Current Month Advance Request">
+
+      <div class="flex min-h-[220px] flex-col items-center justify-center">
+
+        @if (currentMonthHasAdvanceRequest) {
+
+        <div class="flex h-20 w-20 items-center justify-center rounded-full bg-green-100">
+
+          <i class="pi pi-check text-4xl text-green-600"></i>
+
+        </div>
+
+        <p-tag value="ADVANCE REQUEST EXISTS" severity="success" styleClass="mt-4">
+        </p-tag>
+
+        <div class="mt-3 text-center">
+
+          <div class="font-semibold">
+            {{ currentMonthName }} {{ currentYear }}
+          </div>
+
+          <div class="text-sm text-gray-500">
+            An Advance Request has already been created for this month.
+          </div>
+
+        </div>
+
+        } @else {
+
+        <div class="flex h-20 w-20 items-center justify-center rounded-full bg-orange-100">
+
+          <i class="pi pi-exclamation-triangle text-4xl text-orange-500"></i>
+
+        </div>
+
+        <p-tag value="NO ADVANCE REQUEST" severity="warning" styleClass="mt-4">
+        </p-tag>
+
+        <div class="mt-3 text-center">
+
+          <div class="font-semibold">
+            {{ currentMonthName }} {{ currentYear }}
+          </div>
+
+          <div class="text-sm text-gray-500">
+            No Advance Request has been created for this month.
+          </div>
+
+        </div>
+
+        }
+
+      </div>
+
+    </p-card>
+
+
+    <!-- MONTHS -->
+    <p-card header="Advance Requests by Month">
+
+      <div class="grid grid-cols-4 gap-3 md:grid-cols-6">
+
+        @for (month of months; track month.name) {
+
+        <div class="flex flex-col items-center rounded-lg border p-3 transition" [ngClass]="month.exists
+              ? 'border-green-200 bg-green-50'
+              : 'border-gray-200 bg-gray-50'">
+
+          <div class="flex h-9 w-9 items-center justify-center rounded-full" [ngClass]="month.exists
+                ? 'bg-green-100 text-green-600'
+                : 'bg-gray-200 text-gray-400'">
+
+            <i class="pi" [ngClass]="month.exists
+                  ? 'pi-check'
+                  : 'pi-minus'">
+            </i>
+
+          </div>
+
+          <span class="mt-2 text-xs font-medium">
+            {{ month.name }}
+          </span>
+
+        </div>
+
+        }
+
+      </div>
+
+      <div class="mt-4 flex items-center gap-4 text-xs text-gray-500">
+
+        <div class="flex items-center gap-2">
+          <span class="h-3 w-3 rounded-full bg-green-500"></span>
+          Created
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span class="h-3 w-3 rounded-full bg-gray-300"></span>
+          Not created
+        </div>
+
+      </div>
+
+    </p-card>
+
+  </div>
+
+
+  <!-- ============================= -->
+  <!-- UNITS / PROCESSES -->
+  <!-- ============================= -->
+
+  <p-card header="Active Processes by Unit">
+
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+
+      <!-- CHART -->
+      <div class="lg:col-span-2 h-[350px]">
+
+        <p-chart type="bar" [data]="processesByUnitChartData" [options]="processesByUnitChartOptions">
+        </p-chart>
+
+      </div>
+
+
+      <!-- UNIT SUMMARY -->
+      <div class="space-y-3">
+
+        <div class="text-sm text-gray-500">
+          Current Year
+        </div>
+
+        <div class="text-3xl font-bold text-[#0F4C5C]">
+          {{ totalActiveProcesses }}
+        </div>
+
+        <div class="text-sm text-gray-500 mb-4">
+          Active processes
+        </div>
+
+
+        @for (unit of units; track unit.name) {
+
+        <div class="rounded-lg border border-gray-200 p-3">
+
+          <div class="flex justify-between">
+
+            <span class="text-sm font-medium">
+              {{ unit.name }}
+            </span>
+
+            <span class="font-bold">
+              {{ unit.processes }}
+            </span>
+
+          </div>
+
+          <div class="mt-2">
+
+            <p-progressBar [value]="unit.percentage" [showValue]="false" styleClass="h-1">
+            </p-progressBar>
+
+          </div>
+
+        </div>
+
+        }
+
+      </div>
+
+    </div>
+
+  </p-card>
+
 </div>

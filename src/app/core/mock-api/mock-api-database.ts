@@ -1,3 +1,5 @@
+import { RAJ } from './../../models/RAJ';
+import { CostCenter } from '../../models/CostCenter';
 import { ActionCode, FeatureCode } from '../auth/feature-codes';
 import { MOCK_ACCOUNTS } from '../auth/mock-auth-data';
 import { FeatureAction } from '../auth/models/feature-action';
@@ -64,14 +66,41 @@ const grantFeatures = (grants: FeatureGrant[]): MockProfileFeature[] =>
     };
   });
 
-export const MOCK_UNITS: MockUnit[] = [
-  { id: 1003072, code: 'U-001', name: 'Procurement Demo Unit', regionOfficeId: 2, regionOfficeName: '02nd Regional Office', isActive: true },
-  { id: 1000000, code: 'U-002', name: 'Headquarters Unit', regionOfficeId: 1, regionOfficeName: 'Headquarters', isActive: true },
-  { id: 1001045, code: 'U-003', name: 'Accounting Support Unit', regionOfficeId: 2, regionOfficeName: '02nd Regional Office', isActive: true },
-  { id: 1002110, code: 'U-004', name: 'Logistics Unit', regionOfficeId: 3, regionOfficeName: '03rd Regional Office', isActive: true },
-  { id: 1004500, code: 'U-005', name: 'Contracts Unit', regionOfficeId: 4, regionOfficeName: '04th Regional Office', isActive: true },
-  { id: 1005800, code: 'U-006', name: 'Legacy Unit (inactive)', regionOfficeId: 5, regionOfficeName: '05th Regional Office', isActive: false },
+export const MOCK_RAJs: RAJ[] = [
+  { id: 1, description: 'RAJ 001' },
+  { id: 2, description: 'RAJ 002' },
+  { id: 3, description: 'RAJ 003' },
+  { id: 4, description: 'RAJ 004' },
+  { id: 5, description: 'RAJ 005' },
+  { id: 6, description: 'RAJ 006' },
 ];
+
+export const MOCK_CostCenters: CostCenter[] = [
+  { id: 1, description: 'Finance' },
+  { id: 2, description: 'HR' },
+  { id: 3, description: 'Accounting' },
+  { id: 4, description: 'Logistics' },
+  { id: 5, description: 'Contracts' },
+  { id: 6, description: 'Operations' },
+];
+
+export const SEED_UNITS: MockUnit[] = [
+  { id: 1003072, code: 'U-001', sofUnitDescription: 'Procurement Demo Unit', regionOfficeId: 2, regionOfficeName: '02nd Regional Office', isActive: true, rajId: 1, rajDescription: 'RAJ 001', costCenters: [{ id: 1, description: 'Finance' }], createdAt: '2024-01-10T09:00:00Z', updatedAt: '2024-05-30T14:30:00Z' },
+  { id: 1000000, code: 'U-002', sofUnitDescription: 'Headquarters Unit', regionOfficeId: 1, regionOfficeName: 'Headquarters', isActive: true, rajId: 2, rajDescription: 'RAJ 002', costCenters: [{ id: 2, description: 'HR' }], createdAt: '2024-01-15T08:15:00Z', updatedAt: '2024-04-18T11:05:00Z' },
+  { id: 1001045, code: 'U-003', sofUnitDescription: 'Accounting Support Unit', regionOfficeId: 2, regionOfficeName: '02nd Regional Office', isActive: true, rajId: 3, rajDescription: 'RAJ 003', costCenters: [{ id: 3, description: 'Accounting' }], createdAt: '2024-02-12T10:40:00Z', updatedAt: '2024-03-30T16:20:00Z' },
+  { id: 1002110, code: 'U-004', sofUnitDescription: 'Logistics Unit', regionOfficeId: 3, regionOfficeName: '03rd Regional Office', isActive: true, rajId: 4, rajDescription: 'RAJ 004', costCenters: [{ id: 4, description: 'Logistics' }], createdAt: '2024-02-20T07:30:00Z', updatedAt: '2024-06-01T09:10:00Z' },
+  { id: 1004500, code: 'U-005', sofUnitDescription: 'Contracts Unit', regionOfficeId: 4, regionOfficeName: '04th Regional Office', isActive: true, rajId: 5, rajDescription: 'RAJ 005', costCenters: [{ id: 5, description: 'Contracts' }], createdAt: '2024-03-05T07:50:00Z', updatedAt: '2024-06-15T15:45:00Z' },
+  { id: 1005800, code: 'U-006', sofUnitDescription: 'Legacy Unit (inactive)', regionOfficeId: 5, regionOfficeName: '05th Regional Office', isActive: false, rajId: 6, rajDescription: 'RAJ 006', costCenters: [{ id: 6, description: 'Extraordinary' }], createdAt: '2024-03-10T10:00:00Z', updatedAt: '2024-04-22T13:25:00Z' }
+];
+
+/** Mutable in-memory collection used by the mock API handlers, persisted in localStorage. */
+export let MOCK_UNITS: MockUnit[] = loadPersisted('units_v1', SEED_UNITS).map((unit) => ({
+  ...unit,
+  costCenters: (unit.costCenters ?? []).map((cc: any) => ({
+    id: cc.id,
+    description: cc.description ?? cc.name,
+  })),
+}));
 
 const SEED_PROFILES: MockProfile[] = [
   { id: 1, name: 'Super Administrator', description: 'Full access to every feature of the system', accessDeniedEmail: 'support@procurementflow.demo', allowEditing: false, features: grantFeatures([
@@ -139,7 +168,7 @@ const generatedUsers: MockUser[] = FIRST_NAMES.map((firstName, index) => {
     phone: `(1${index % 9}) 9${String(1000 + index).padStart(4, '0')}-00${index % 10}`,
     isActive: index % 7 !== 3,
     unitId: unit.id,
-    unitName: unit.name,
+    unitName: unit.sofUnitDescription,
     profiles: [profileSummary(profile)],
     createdAt: `2024-0${(index % 6) + 1}-${day}T09:00:00Z`,
     updatedAt: `2024-07-${day}T10:30:00Z`,

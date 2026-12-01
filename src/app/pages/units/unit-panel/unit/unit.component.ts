@@ -9,7 +9,7 @@ import {
 } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { MessageService } from 'primeng/api';
-import { Button, ButtonModule } from 'primeng/button';
+import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { DialogModule } from 'primeng/dialog';
 import { DropdownModule } from 'primeng/dropdown';
@@ -37,7 +37,6 @@ import { PaginatorComponent } from '../../../../shared/components/paginator/pagi
     CommonModule,
     CardModule,
     ButtonModule,
-    Button,
     InputTextModule,
     DialogModule,
     FormsModule,
@@ -91,6 +90,15 @@ export class UnitComponent {
   costCentersPaginated: CostCenter[] = [];
   unitId: number | null = null;
 
+  get costCentersAvailable(): CostCenter[] {
+    const linkedIds = new Set(
+      (this.form.get('centersCost')?.value ?? []).map(
+        (c: CostCenter) => c.id,
+      ),
+    );
+    return (this.costCenters ?? []).filter((cc) => !linkedIds.has(cc.id));
+  }
+
   headersTableCostCenters = [
     { title: 'Code', key: 'id' },
     { title: 'Descrition', key: 'description' },
@@ -106,7 +114,8 @@ export class UnitComponent {
     private messageService: MessageService,
     private activatedRoute: ActivatedRoute,
   ) {
-    const unit = this.activatedRoute.snapshot.data['unit'];
+    const resolvedUnit = this.activatedRoute.snapshot.data['unidade'];
+    const idUnit = resolvedUnit?.id;
     const url = this.router.url;
     this.mode = url.includes('view')
       ? 'view'
@@ -114,20 +123,28 @@ export class UnitComponent {
         ? 'edit'
         : 'new';
     if (this.mode != 'new') {
-      this.unitId = unit.id;
+      this.unitId = idUnit;
     }
 
     this.form = this.formBuilder.group({
       id: [null],
       sofUnitDescription: [null, Validators.required],
       rajId: [null, Validators.required],
-      centersCost: [null],
+      centersCost: [[]],
       descriptionRaj: [null],
       nameUserOwnerUnit: [null],
       processNumber: [null],
     });
 
-    this.form.patchValue(unit);
+    if (resolvedUnit) {
+      this.form.patchValue({
+        id: resolvedUnit.id,
+        sofUnitDescription: resolvedUnit.sofUnitDescription ?? resolvedUnit.name,
+        rajId: resolvedUnit.rajId ?? null,
+        descriptionRaj: resolvedUnit.rajDescription ?? null,
+        centersCost: resolvedUnit.costCenters ?? [],
+      });
+    }
     this.values = this.form.get('centersCost')?.value;
     this.costCenterOriginal = this.values;
 
@@ -148,6 +165,10 @@ export class UnitComponent {
 
     this.getRajs();
     this.getCostCenters();
+
+    if (this.unitId && this.values) {
+      this.search();
+    }
   }
 
   getRajs() {
@@ -262,6 +283,17 @@ export class UnitComponent {
   }
 
   openConfirmSaveUnit() {
+    this.form.markAllAsTouched();
+    
+    if (!this.form.valid) {
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Error',
+        detail: 'Please fill in the required field(s).',
+      });
+      return;
+    }
+
     this.isVisibleConfirmSave = true;
   }
 
@@ -273,15 +305,6 @@ export class UnitComponent {
 
   saveOrEditUnit() {
     this.isVisibleConfirmSave = false;
-    this.form.markAllAsTouched();
-    if (!this.form.valid) {
-      this.messageService.add({
-        severity: 'error',
-        summary: 'Error',
-        detail: 'Please fill in the required field(s).',
-      });
-      return;
-    }
 
     if (this.form.get('id')?.value) {
       this.unitService.update(this.form.value).subscribe({
@@ -347,20 +370,18 @@ export class UnitComponent {
         this.formUnlink.get('costCenter')?.value,
       )
       .subscribe({
-        next: (response) => {
-          const centersCost = this.form.get('centersCost')?.value;
-          centersCost.push(
-            this.costCenters?.find(
-              (item) => item.id == this.formUnlink.get('costCenter')?.value,
-            ),
-          );
-          this.form.get('centersCost')?.setValue(centersCost);
+        next: () => {
+          // Recarrega os centros de custo do servidor (fonte da verdade)
           this.search();
           this.messageService.add({
             severity: 'success',
             summary: 'Success',
             detail: 'Center de cost vinculado com success',
           });
+          // Reset formUnlink to allow selecting a new cost center
+          this.formUnlink.get('costCenter')?.setValue(null);
+          this.formUnlink.get('costCenter')?.markAsUntouched();
+          this.formUnlink.get('costCenter')?.markAsPristine();
         },
         error: (error) => {
           this.messageService.add({
@@ -390,20 +411,21 @@ export class UnitComponent {
         this.formUnlink.get('costCenter')?.value,
       )
       .subscribe({
-        next: (response) => {
-          const costCenter = this.formUnlink.get('costCenter')?.value;
-          const centersCost = this.form.get('centersCost')?.value;
-          this.form
-            .get('centersCost')
-            ?.setValue(
-              centersCost.filter((item: CostCenter) => item.id != costCenter),
-            );
+        next: () => {
+          // Recarrega os centros de custo do servidor (fonte da verdade)
           this.search();
           this.messageService.add({
             severity: 'success',
             summary: 'Success',
             detail: 'Center de cost desvinculado com success',
           });
+          // Reset formUnlink after unlink
+          this.formUnlink.get('costCenter')?.setValue(null);
+          this.formUnlink.get('unlinkReason')?.setValue('');
+          this.formUnlink.get('costCenter')?.markAsUntouched();
+          this.formUnlink.get('costCenter')?.markAsPristine();
+          this.formUnlink.get('unlinkReason')?.markAsUntouched();
+          this.formUnlink.get('unlinkReason')?.markAsPristine();
         },
         error: (error) => {
           this.messageService.add({

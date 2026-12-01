@@ -1,4 +1,4 @@
-import { HttpResponse } from '@angular/common/http';
+﻿import { HttpResponse } from '@angular/common/http';
 import {
   MOCK_EVENTS,
   MOCK_FEATURE_CATALOG,
@@ -6,6 +6,8 @@ import {
   MOCK_UNITS,
   MOCK_USERS,
   nextMockId,
+  MOCK_RAJs,
+  MOCK_CostCenters,
 } from './mock-api-database';
 import {
   MockEntityEvent,
@@ -29,6 +31,10 @@ import {
   serializeUser,
   toNumber,
 } from './mock-api.serializers';
+
+import { CostCenter as SerializeCostCenter } from '../../models/CostCenter';
+import { RAJ } from '../../models/RAJ';
+import { ActionCode } from '../auth/feature-codes';
 
 const STORAGE_PREFIX = 'procurementflow_mock_';
 
@@ -120,6 +126,13 @@ export function handleMockApiRequest(
     case 'unit':
     case 'units':
       return handleUnits(context, segments);
+    case 'raj':
+    case 'rajs':
+      return handleRajs(context, segments);
+    case 'costcenter':
+    case 'cost-centers':
+    case 'costcenters':
+      return handleCostCenters(context, segments);
     case 'featureaction':
     case 'feature-action':
     case 'feature-actions':
@@ -270,22 +283,46 @@ function excelResponse(): HttpResponse<unknown> {
 function toProfileSummaries(source: unknown): MockProfileSummary[] {
   if (!Array.isArray(source)) return [];
 
-  return source
-    .map((item) => {
-      const id = toNumber(pick(item, ['id'])) ?? toNumber(item);
+  const summaries: MockProfileSummary[] = [];
 
-      if (id === undefined) return undefined;
+  for (const item of source) {
+    const id = toNumber(pick(item, ['id'])) ?? toNumber(item);
 
-      const known = MOCK_PROFILES.find((profile) => profile.id === id);
+    if (id === undefined) continue;
 
-      return {
+    let known = MOCK_PROFILES.find((profile) => profile.id === id);
+
+    if (!known) {
+      known = {
         id,
-        name: String(
-          pick(item, ['description', 'name', 'text']) ?? known?.name ?? '',
-        ),
-      };
-    })
-    .filter((profile): profile is MockProfileSummary => profile !== undefined);
+        name: String(pick(item, ['description', 'name', 'text']) ?? `Profile ${id}`),
+        description: String(pick(item, ['description', 'text']) ?? ''),
+        accessDeniedEmail: 'support@procurementflow.demo',
+        allowEditing: true,
+        features: [
+          {
+            id: 1,
+            name: 'User Management',
+            code: 'Users',
+            actions: [
+              { id: 1, description: ActionCode.View, code: ActionCode.View, isActive: true },
+            ],
+          },
+        ],
+        createdAt: nowIso(),
+        updatedAt: nowIso(),
+      } as MockProfile;
+      MOCK_PROFILES.push(known);
+      persist('profiles_v1', MOCK_PROFILES);
+    }
+
+    summaries.push({
+      id: known!.id,
+      name: String(pick(item, ['description', 'name', 'text']) ?? known!.name),
+    });
+  }
+
+  return summaries;
 }
 
 function createUser(body: unknown): MockUser {
@@ -304,7 +341,7 @@ function createUser(body: unknown): MockUser {
     phone: String(pick(body, ['phone']) ?? ''),
     isActive: active === undefined ? true : Boolean(active),
     unitId,
-    unitName: unit?.name ?? 'Procurement Demo Unit',
+    unitName: unit?.sofUnitDescription ?? 'Procurement Demo Unit',
     profiles: toProfileSummaries(pick(body, ['profiles'])),
     createdAt: nowIso(),
     updatedAt: nowIso(),
@@ -340,7 +377,7 @@ function updateUser(
 
   if (unit) {
     target.unitId = unit.id;
-    target.unitName = unit.name;
+    target.unitName = unit.sofUnitDescription;
   }
 
   const profiles = toProfileSummaries(pick(body, ['profiles']));
@@ -389,12 +426,21 @@ function handleProfiles(
     }
 
     if (!action) {
+      // Count how many users have each profile
+      const userProfileCounts: Record<number, number> = {};
+      MOCK_USERS.forEach((user) => {
+        (user.profiles ?? []).forEach((p) => {
+          userProfileCounts[p.id] = (userProfileCounts[p.id] ?? 0) + 1;
+        });
+      });
+
       return ok(
         MOCK_PROFILES.map((profile) => ({
           id: profile.id,
           name: profile.name,
           description: profile.description,
           text: profile.description,
+          userCount: userProfileCounts[profile.id] ?? 0,
         })),
       );
     }
@@ -554,37 +600,342 @@ function handleUnits(
   context: MockRequestContext,
   segments: string[],
 ): HttpResponse<unknown> {
-  if (context.method !== 'get') {
-    return failure(
-      405,
-      `${context.method.toUpperCase()} is not supported for units`,
+  const method = context.method;
+  const unitIndex = segments[1] ? toNumber(segments[1]) : undefined;
+
+  // GET /api/Unit/paged -> paged list
+  if (
+    method === 'get' &&
+    segments.length === 2 &&
+    normalize(segments[1]) === 'paged'
+  ) {
+    const paginated = paginate(MOCK_UNITS.map(serializeUnit), context);
+    return ok(paginated);
+  }
+
+  // GET /api/Unit -> list
+  if (method === 'get' && segments.length <= 1) {
+    const direction =
+      context.params['sortDirection'] ?? context.params['direction'];
+    const descending =
+      direction !== undefined &&
+      (direction === '-1' || normalize(direction).startsWith('desc'));
+
+    const units = [...MOCK_UNITS].sort((left, right) =>
+      descending
+        ? right.sofUnitDescription.localeCompare(left.sofUnitDescription)
+        : left.sofUnitDescription.localeCompare(right.sofUnitDescription),
     );
+
+    return ok(units.map(serializeUnit));
   }
 
-  const direction =
-    context.params['sortDirection'] ?? context.params['direction'];
-  const descending =
-    direction !== undefined &&
-    (direction === '-1' || normalize(direction).startsWith('desc'));
+  // GET /api/Unit/{id} -> by ID
+  if (method === 'get' && segments.length === 2 && unitIndex !== undefined) {
+    const found = MOCK_UNITS.find((unit) => unit.id === unitIndex);
 
-  const units = [...MOCK_UNITS].sort((left, right) =>
-    descending
-      ? right.name.localeCompare(left.name)
-      : left.name.localeCompare(right.name),
-  );
+    if (!found) {
+      return failure(404, 'Unit ' + unitIndex + ' was not found');
+    }
 
-  if (segments[1]) {
-    const found = units.find((unit) => unit.id === toNumber(segments[1]));
-
-    return found
-      ? ok(serializeUnit(found))
-      : failure(404, `Unit ${segments[1]} was not found`);
+    return ok(serializeUnit(found));
   }
 
-  return ok(units.map(serializeUnit));
-}
+  // GET /api/Unit/{id}/users -> unit users
+  if (
+    method === 'get' &&
+    segments.length === 3 &&
+    unitIndex !== undefined &&
+    normalize(segments[2]) === 'users'
+  ) {
+    const unit = MOCK_UNITS.find((item) => item.id === unitIndex);
 
-function handleEvents(
+    if (!unit) {
+      return failure(404, 'Unit ' + unitIndex + ' was not found');
+    }
+
+    const unitUsers = MOCK_USERS.filter(
+      (user) => user.unitId === unitIndex,
+    ).map((user) => ({
+      id: user.id,
+      name: user.name,
+      registration: user.employeeId,
+      userOwnerUnit: user.unitId === unitIndex && user.employeeId === '334444',
+      descriptionProfile: user.profiles?.[0]?.name ?? '',
+      status: user.isActive,
+    }));
+
+    return ok(unitUsers);
+  }
+
+  // GET /api/Unit/{id}/users/paged -> paged unit users
+  if (
+    method === 'get' &&
+    segments.length === 4 &&
+    unitIndex !== undefined &&
+    normalize(segments[2]) === 'users' &&
+    normalize(segments[3]) === 'paged'
+  ) {
+    const unit = MOCK_UNITS.find((item) => item.id === unitIndex);
+
+    if (!unit) {
+      return failure(404, 'Unit ' + unitIndex + ' was not found');
+    }
+
+    const unitUsers = MOCK_USERS.filter(
+      (user) => user.unitId === unitIndex,
+    ).map((user) => ({
+      id: user.id,
+      name: user.name,
+      registration: user.employeeId,
+      userOwnerUnit: user.unitId === unitIndex && user.employeeId === '334444',
+      descriptionProfile: user.profiles?.[0]?.name ?? '',
+      status: user.isActive,
+    }));
+
+    const paginated = paginate(unitUsers, context);
+    return ok(paginated);
+  }
+  // GET /api/Unit/{id}/history-ownership/paged -> unit history
+  if (
+    method === 'get' &&
+    segments.length === 4 &&
+    unitIndex !== undefined &&
+    normalize(segments[2]) === 'history-ownership' &&
+    normalize(segments[3]) === 'paged'
+  ) {
+    const unit = MOCK_UNITS.find((item) => item.id === unitIndex);
+
+    if (!unit) {
+      return failure(404, 'Unit ' + unitIndex + ' was not found');
+    }
+
+    const history = [
+      {
+        idOwnership: 1,
+        unitId: unitIndex,
+        unitName: unit.sofUnitDescription,
+        ownerName: 'Alice Administrator',
+        ownerEmployeeId: '334444',
+        ownerRegistration: '334444',
+        action: 'Owner changed',
+        dateHourAction: '10/11/2026 10:00:00',
+        occurrence: 'Owner changed to Alice Administrator',
+        monthReference: 'November 2026',
+      },
+      {
+        idOwnership: 2,
+        unitId: unitIndex,
+        unitName: unit.sofUnitDescription,
+        ownerName: 'System',
+        ownerEmployeeId: null,
+        ownerRegistration: null,
+        action: 'Record created',
+        dateHourAction: '01/15/2024 08:00:00',
+        occurrence: 'Unit created',
+        monthReference: 'January 2024',
+      },
+    ];
+
+    const paginated = paginate(history, context);
+    return ok(paginated);
+  }
+
+  // GET /api/Unit/{id}/centers-cost/paged -> centers cost
+  if (
+    method === 'get' &&
+    segments.length === 4 &&
+    unitIndex !== undefined &&
+    normalize(segments[2]) === 'centers-cost' &&
+    normalize(segments[3]) === 'paged'
+  ) {
+    const unit = MOCK_UNITS.find((item) => item.id === unitIndex);
+
+    if (!unit) {
+      return failure(404, 'Unit ' + unitIndex + ' was not found');
+    }
+
+    const costCenters = unit.costCenters ?? [];
+
+    const paginated = paginate(costCenters, context);
+    return ok(paginated);
+  }
+
+  // POST /api/Unit -> save
+  if (method === 'post' && segments.length === 1) {
+    const payload = context.body as any;
+    const nextId = nextMockId(MOCK_UNITS);
+    const newUnit = {
+      id: payload?.id ?? nextId,
+      code: payload?.code ?? 'U-' + String(nextId).padStart(3, '0'),
+      name: payload?.name ?? 'New Unit',
+      regionOfficeId: payload?.regionOfficeId ?? 2,
+      regionOfficeName: payload?.regionOfficeName ?? '02nd Regional Office',
+      isActive: payload?.isActive ?? true,
+      rajId: payload?.rajId ?? 1,
+      rajDescription: payload?.rajDescription ?? 'RAJ 001',
+      sofUnitDescription: payload?.sofUnitDescription ?? '',
+      costCenters: payload?.costCenters ?? [],
+      createdAt: nowIso(),
+      updatedAt: nowIso(),
+    };
+
+    MOCK_UNITS.push(newUnit);
+    persist('units_v1', MOCK_UNITS);
+    return created(serializeUnit(newUnit));
+  }
+
+  // PUT /api/Unit/{id} -> update
+  if (method === 'put' && segments.length === 2 && unitIndex !== undefined) {
+    const target = MOCK_UNITS.find((unit) => unit.id === unitIndex);
+
+    if (!target) {
+      return failure(404, 'Unit ' + unitIndex + ' was not found');
+    }
+
+    const payload = context.body as any;
+    Object.assign(target, payload, { id: unitIndex, updatedAt: nowIso() });
+    persist('units_v1', MOCK_UNITS);
+    return ok({ ...target });
+  }
+
+  // PATCH /api/Unit/{id}/link-center-cost/{centerCost}
+  if (
+    method === 'patch' &&
+    segments.length === 4 &&
+    unitIndex !== undefined &&
+    normalize(segments[2]) === 'link-center-cost' &&
+    segments[3] !== undefined
+  ) {
+    const unit = MOCK_UNITS.find((item) => item.id === unitIndex);
+
+    if (!unit) {
+      return failure(404, 'Unit ' + unitIndex + ' was not found');
+    }
+
+    const centerCostToLink = toNumber(segments[3]);
+    const costCenters = unit.costCenters ?? [];
+
+    if (costCenters.some((cc) => cc.id === centerCostToLink)) {
+      return ok({ unitId: unit.id, linked: true });
+    }
+
+    const centerCost = MOCK_CostCenters.find((cc) => cc.id === centerCostToLink);
+
+    if (!centerCost) {
+      return failure(404, 'CostCenter ' + centerCostToLink + ' was not found');
+    }
+
+    costCenters.push({ id: centerCost.id, description: centerCost.description });
+    unit.costCenters = costCenters;
+    unit.updatedAt = nowIso();
+    persist('units_v1', MOCK_UNITS);
+
+    return ok({ unitId: unit.id, linked: true });
+  }
+
+  // PATCH /api/Unit/{id}/unlink-center-cost/{centerCost}
+  if (
+    method === 'patch' &&
+    segments.length === 4 &&
+    unitIndex !== undefined &&
+    normalize(segments[2]) === 'unlink-center-cost' &&
+    segments[3] !== undefined
+  ) {
+    const unit = MOCK_UNITS.find((item) => item.id === unitIndex);
+
+    if (!unit) {
+      return failure(404, 'Unit ' + unitIndex + ' was not found');
+    }
+
+    const centerCostToUnlink = toNumber(segments[3]);
+    unit.costCenters = (unit.costCenters ?? []).filter(
+      (cc) => cc.id !== centerCostToUnlink,
+    );
+    persist('units_v1', MOCK_UNITS);
+
+    return ok({ unitId: unit.id, unlinked: true });
+  }
+
+  // PATCH /api/Unit/{id}/change-owner
+  if (
+    method === 'patch' &&
+    segments.length === 3 &&
+    unitIndex !== undefined &&
+    normalize(segments[2]) === 'change-owner'
+  ) {
+    const unit = MOCK_UNITS.find((item) => item.id === unitIndex);
+
+    if (!unit) {
+      return failure(404, 'Unit ' + unitIndex + ' was not found');
+    }
+
+    const payload = context.body as { idUserOwner?: number };
+
+    unit.updatedAt = nowIso();
+    persist('units_v1', MOCK_UNITS);
+
+    return ok({
+      unitId: unit.id,
+      ownerId: payload?.idUserOwner ?? null,
+      changed: true,
+    });
+  }
+
+  // PATCH /api/Unit/{id}/activate/{idUserOwner}
+  if (
+    method === 'patch' &&
+    segments.length === 4 &&
+    unitIndex !== undefined &&
+    normalize(segments[2]) === 'activate'
+  ) {
+    const unit = MOCK_UNITS.find((item) => item.id === unitIndex);
+
+    if (!unit) {
+      return failure(404, 'Unit ' + unitIndex + ' was not found');
+    }
+
+    const payload = context.body as { idUserOwner?: number };
+
+    unit.isActive = true;
+    unit.updatedAt = nowIso();
+    persist('units_v1', MOCK_UNITS);
+
+    return ok({
+      unitId: unitIndex,
+      userId: payload?.idUserOwner ?? null,
+      activated: true,
+    });
+  }
+
+  // PATCH /api/Unit/{id}/deactivate/{idUserOwner}
+  if (
+    method === 'patch' &&
+    segments.length === 4 &&
+    unitIndex !== undefined &&
+    normalize(segments[2]) === 'deactivate'
+  ) {
+    const unit = MOCK_UNITS.find((item) => item.id === unitIndex);
+
+    if (!unit) {
+      return failure(404, 'Unit ' + unitIndex + ' was not found');
+    }
+
+    const payload = context.body as { idUserOwner?: number };
+
+    unit.isActive = false;
+    unit.updatedAt = nowIso();
+    persist('units_v1', MOCK_UNITS);
+
+    return ok({
+      unitId: unitIndex,
+      userId: payload?.idUserOwner ?? null,
+      deactivated: true,
+    });
+  }
+
+  return failure(405, method.toUpperCase() + ' is not supported for /api/Unit/' + segments.slice(1).join('/'));
+}function handleEvents(
   context: MockRequestContext,
   segments: string[],
 ): HttpResponse<unknown> {
@@ -1010,4 +1361,116 @@ function handleFallback(
   );
 
   return ok(context.method === 'get' ? [] : {});
+}
+
+function handleCostCenters(
+  context: MockRequestContext,
+  segments: string[],
+): HttpResponse<unknown> {
+  const method = context.method;
+  const costCenterIndex = segments[1] ? toNumber(segments[1]) : undefined;
+
+  // GET /api/cost-centers -> list
+  if (method === 'get' && segments.length <= 1) {
+    return ok(MOCK_CostCenters);
+  }
+
+  // GET /api/cost-center/{id} -> by ID
+  if (method === 'get' && costCenterIndex !== undefined) {
+    const found = MOCK_CostCenters.find((cc) => cc.id === costCenterIndex);
+    if (!found) {
+      return failure(404, 'CostCenter ' + costCenterIndex + ' was not found');
+    }
+    return ok(found);
+  }
+
+  // POST /api/cost-centers -> create
+  if (method === 'post') {
+    const newId = MOCK_CostCenters.reduce((max, cc) => Math.max(max, cc.id), 0) + 1;
+    const body = context.body as { description?: string } | undefined;
+    const newCostCenter = { id: newId, description: body?.description ?? 'New CostCenter' };
+    MOCK_CostCenters.push(newCostCenter);
+    persist('costcenters_v1', MOCK_CostCenters);
+    return ok(newCostCenter);
+  }
+
+  // PUT /api/cost-center/{id} -> update
+  if (method === 'put' && costCenterIndex !== undefined) {
+    const target = MOCK_CostCenters.find((cc) => cc.id === costCenterIndex);
+    if (!target) return failure(404, 'CostCenter ' + costCenterIndex + ' was not found');
+    const body = context.body as { description?: string } | undefined;
+    target.description = body?.description ?? target.description;
+    persist('costcenters_v1', MOCK_CostCenters);
+    return ok(target);
+  }
+
+  // DELETE /api/cost-center/{id} -> delete
+  if (method === 'delete' && costCenterIndex !== undefined) {
+    const index = MOCK_CostCenters.findIndex((cc) => cc.id === costCenterIndex);
+    if (index === -1) return failure(404, 'CostCenter ' + costCenterIndex + ' was not found');
+    MOCK_CostCenters.splice(index, 1);
+    persist('costcenters_v1', MOCK_CostCenters);
+    return ok({});
+  }
+
+  return failure(
+    405,
+    `${context.method.toUpperCase()} is not supported for cost-centers`,
+  );
+}
+
+function handleRajs(
+  context: MockRequestContext,
+  segments: string[],
+): HttpResponse<unknown> {
+  const method = context.method;
+  const rajIndex = segments[1] ? toNumber(segments[1]) : undefined;
+
+  // GET /api/rajs -> list
+  if (method === 'get' && segments.length <= 1) {
+    return ok(MOCK_RAJs);
+  }
+
+  // GET /api/raj/{id} -> by ID
+  if (method === 'get' && rajIndex !== undefined) {
+    const found = MOCK_RAJs.find((raj) => raj.id === rajIndex);
+    if (!found) {
+      return failure(404, 'RAJ ' + rajIndex + ' was not found');
+    }
+    return ok(found);
+  }
+
+  // POST /api/rajs -> create
+  if (method === 'post') {
+    const newId = MOCK_RAJs.reduce((max, raj) => Math.max(max, raj.id ?? 0), 0) + 1;
+    const body = context.body as { description?: string } | undefined;
+    const newRaj = { id: newId, description: body?.description ?? 'New RAJ' };
+    MOCK_RAJs.push(newRaj);
+    persist('rajs_v1', MOCK_RAJs);
+    return ok(newRaj);
+  }
+
+  // PUT /api/raj/{id} -> update
+  if (method === 'put' && rajIndex !== undefined) {
+    const target = MOCK_RAJs.find((raj) => raj.id === rajIndex);
+    if (!target) return failure(404, 'RAJ ' + rajIndex + ' was not found');
+    const body = context.body as { description?: string } | undefined;
+    target.description = body?.description ?? target.description;
+    persist('rajs_v1', MOCK_RAJs);
+    return ok(target);
+  }
+
+  // DELETE /api/raj/{id} -> delete
+  if (method === 'delete' && rajIndex !== undefined) {
+    const index = MOCK_RAJs.findIndex((raj) => raj.id === rajIndex);
+    if (index === -1) return failure(404, 'RAJ ' + rajIndex + ' was not found');
+    MOCK_RAJs.splice(index, 1);
+    persist('rajs_v1', MOCK_RAJs);
+    return ok({});
+  }
+
+  return failure(
+    405,
+    `${context.method.toUpperCase()} is not supported for rajs`,
+  );
 }

@@ -7,7 +7,7 @@ import {
   ReactiveFormsModule,
 } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
-import { Button, ButtonModule } from 'primeng/button';
+import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { DialogModule } from 'primeng/dialog';
 import { DropdownModule } from 'primeng/dropdown';
@@ -38,7 +38,6 @@ import { ToastModule } from 'primeng/toast';
     CommonModule,
     CardModule,
     ButtonModule,
-    Button,
     InputTextModule,
     DialogModule,
     FormsModule,
@@ -184,7 +183,7 @@ export class UnitsComponent {
 
     this.unitService.getAllPaged(payload).subscribe({
       next: (response) => {
-        this.units = response.data;
+        this.units = response.data;console.log(this.units)
 
         this.totalItems = response.totalElements;
         this.first = event?.first || 0;

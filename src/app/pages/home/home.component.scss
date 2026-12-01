@@ -1,0 +1,18 @@
+:host ::ng-deep .active-users-progress {
+  height: 8px;
+  border-radius: 10px;
+  background: #e5e7eb;
+  overflow: hidden;
+}
+
+:host ::ng-deep .active-users-progress .p-progressbar-value {
+  background: linear-gradient(90deg, #16A34A, #59da88);
+  border-radius: 10px;
+  animation: progressEntry 1.5s ease-out 0.3s both;
+}
+
+@keyframes progressEntry {
+  from {
+    width: 0%;
+  }
+}
