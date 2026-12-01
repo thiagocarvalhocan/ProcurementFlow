@@ -204,6 +204,24 @@ export class HomeComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.getDashboardData();
+  }
+
+  private buildUnitsFromMock(): Array<{
+    name: string;
+    processes: number;
+    percentage: number;
+  }> {
+    return [
+      { name: 'Finance', processes: 0, percentage: 0 },
+      { name: 'Procurement', processes: 0, percentage: 0 },
+      { name: 'IT', processes: 0, percentage: 0 },
+      { name: 'Human Resources', processes: 0, percentage: 0 },
+      { name: 'Operations', processes: 0, percentage: 0 },
+    ];
+  }
+
+  getDashboardData(): void {
     this.dashboardService.getDashboardOverview().subscribe({
       next: (overview) => {
         // Users
@@ -276,20 +294,6 @@ export class HomeComponent implements OnInit {
         // Keep default values if API fails
       },
     });
-  }
-
-  private buildUnitsFromMock(): Array<{
-    name: string;
-    processes: number;
-    percentage: number;
-  }> {
-    return [
-      { name: 'Finance', processes: 0, percentage: 0 },
-      { name: 'Procurement', processes: 0, percentage: 0 },
-      { name: 'IT', processes: 0, percentage: 0 },
-      { name: 'Human Resources', processes: 0, percentage: 0 },
-      { name: 'Operations', processes: 0, percentage: 0 },
-    ];
   }
 
   // ==========================
