@@ -75,12 +75,22 @@ export class DashboardService {
             'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
             'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
           ];
+          const monthFullNames = [
+            'January', 'February', 'March', 'April', 'May', 'June',
+            'July', 'August', 'September', 'October', 'November', 'December',
+          ];
 
           const months = monthNames.map((name, index) => {
-            const hasRequest = requests.some(
-              (r: any) => r.requestedMonth === index + 1 || r.month === index + 1,
-            );
-            return { name, exists: !!hasRequest };
+            const shortName = name;
+            const fullName = monthFullNames[index];
+            const hasRequest = requests.some((r: any) => {
+              const requestedMonths = String(r?.requestedMonths ?? '');
+              return (
+                requestedMonths.includes(shortName) ||
+                requestedMonths.includes(fullName)
+              );
+            });
+            return { name: shortName, exists: !!hasRequest };
           });
 
           const currentMonthHasAdvanceRequest = months[currentMonth]?.exists ?? false;
