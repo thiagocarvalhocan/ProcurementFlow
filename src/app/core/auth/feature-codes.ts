@@ -6,6 +6,8 @@ export const FeatureCode = {
   Units: 'Units',
   AdvanceRequest: 'AdvanceRequest',
   RequestMessage: 'RequestMessage',
+  MaterialsServicesUnits: 'MaterialsServicesUnits',
+  Processes: 'Processes',
 } as const;
 
 export type FeatureCode = (typeof FeatureCode)[keyof typeof FeatureCode];

@@ -67,6 +67,79 @@ export interface MockEntityEvent {
   date: string;
 }
 
+export interface MockMaterialService {
+  id: number;
+  description: string;
+  descriptionGroup?: string | null;
+  descriptionTypeMaterial?: string | null;
+  descriptionSupply?: string | null;
+  descriptionManegement?: string | null;
+  descriptionRule?: string | null;
+  codeSaab?: string | null;
+  warningGeneral?: string | null;
+  startDate?: string | null;
+  endDate?: string | null;
+  supplyId?: number | null;
+  manegementId?: number | null;
+  groupId?: number | null;
+  ruleId?: number | null;
+  typeMaterialId?: number | null;
+  active: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface MockMaterialServiceLink {
+  id: number;
+  idMaterialServiceLink: number;
+  materialServiceId: number;
+  unitId: number;
+  descriptionTypeMaterial: string;
+  descriptionGroup: string;
+  description: string;
+  startDate: string;
+  endDate: string;
+  active: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface MockMaterialServiceWarning {
+  id: number;
+  idMaterialService: number;
+  description: string;
+  active: boolean;
+  startDate?: string | null;
+  endDate?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface MockProcess {
+  id: number;
+  unitId: number;
+  processNumber: string;
+  startDate: string | null;
+  endDate: string | null;
+  valueBudget: number;
+  defalcation: boolean;
+  changeOwnership: boolean;
+  twoOpened: boolean;
+  reasonDefalcation: string | null;
+  statusProcessId: number;
+  descriptionStatusProcess: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface MockProcessStatus {
+  id: number;
+  description: string;
+  isActive: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 export interface MockRequestContext {
   method: string;
   path: string;

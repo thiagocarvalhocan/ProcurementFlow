@@ -2,15 +2,24 @@
 import {
   MOCK_EVENTS,
   MOCK_FEATURE_CATALOG,
+  MOCK_MATERIAL_SERVICE_LINKS,
+  MOCK_MATERIAL_SERVICES,
+  MOCK_MATERIAL_SERVICE_WARNINGS,
   MOCK_PROFILES,
   MOCK_UNITS,
   MOCK_USERS,
   nextMockId,
   MOCK_RAJs,
   MOCK_CostCenters,
+  MOCK_PROCESS_STATUSES,
+  MOCK_PROCESSES,
 } from './mock-api-database';
 import {
   MockEntityEvent,
+  MockMaterialService,
+  MockMaterialServiceLink,
+  MockMaterialServiceWarning,
+  MockProcess,
   MockProfile,
   MockProfileSummary,
   MockRequestContext,
@@ -25,6 +34,11 @@ import {
   pick,
   serializeEvent,
   serializeFeatureForForm,
+  serializeMaterialService,
+  serializeMaterialServiceLink,
+  serializeMaterialServiceWarning,
+  serializeProcess,
+  serializeProcessStatus,
   serializeProfile,
   serializeProfileFeatures,
   serializeUnit,
@@ -153,6 +167,24 @@ export function handleMockApiRequest(
       return handleExpenseTypes(context, segments);
     case 'month':
       return handleMonths(context, segments);
+    case 'materialservice':
+    case 'materialservices':
+      return handleMaterialServices(context, segments);
+    case 'materialservicelink':
+    case 'materialservice-link':
+    case 'materialservicelinks':
+      return handleMaterialServiceLinks(context, segments);
+    case 'materialservicewarning':
+    case 'materialservice-warning':
+    case 'materialservicewarnings':
+      return handleMaterialServiceWarnings(context, segments);
+        case 'process':
+    case 'processes':
+      return handleProcesses(context, segments);
+    case 'statusprocess':
+    case 'status-process':
+    case 'statusprocesses':
+      return handleProcessStatuses(context, segments);
     default:
       return handleFallback(context, segments);
   }
@@ -1472,5 +1504,677 @@ function handleRajs(
   return failure(
     405,
     `${context.method.toUpperCase()} is not supported for rajs`,
+  );
+}
+
+/**
+ * Handles /api/MaterialService requests.
+ */
+function handleMaterialServices(
+  context: MockRequestContext,
+  segments: string[],
+): HttpResponse<unknown> {
+  const method = context.method;
+  const serviceIndex = segments[1] ? toNumber(segments[1]) : undefined;
+  const subAction = normalize(segments[2]);
+
+  // GET /api/MaterialService/paginated
+  if (
+    method === 'get' &&
+    segments.length === 2 &&
+    normalize(segments[1]) === 'paginated'
+  ) {
+    const paginated = paginate(
+      MOCK_MATERIAL_SERVICES.map(serializeMaterialService),
+      context,
+    );
+    return ok(paginated);
+  }
+
+  // GET /api/MaterialService -> list
+  if (method === 'get' && segments.length <= 1) {
+    return ok(MOCK_MATERIAL_SERVICES.map(serializeMaterialService));
+  }
+
+  // GET /api/MaterialService/{id} -> by ID
+  if (method === 'get' && serviceIndex !== undefined) {
+    const found = MOCK_MATERIAL_SERVICES.find((s) => s.id === serviceIndex);
+    if (!found) {
+      return failure(404, `MaterialService ${serviceIndex} was not found`);
+    }
+    return ok(serializeMaterialService(found));
+  }
+
+  // GET /api/MaterialService/to-link/{idUnit}
+  if (
+    method === 'get' &&
+    segments.length === 3 &&
+    normalize(segments[1]) === 'to-link' &&
+    segments[2] !== undefined
+  ) {
+    const idUnit = toNumber(segments[2]);
+    const linkedServiceIds = MOCK_MATERIAL_SERVICE_LINKS.map(
+      (l) => l.materialServiceId,
+    );
+    const available = MOCK_MATERIAL_SERVICES.filter(
+      (s) => !linkedServiceIds.includes(s.id),
+    );
+    return ok(available.map(serializeMaterialService));
+  }
+
+  // POST /api/MaterialService -> create
+  if (method === 'post' && segments.length === 1) {
+    const payload = context.body as MockMaterialService;
+    const newService: MockMaterialService = {
+      id: nextMockId(MOCK_MATERIAL_SERVICES),
+      description: payload?.description ?? 'New Material Service',
+      descriptionGroup: payload?.descriptionGroup ?? null,
+      descriptionTypeMaterial: payload?.descriptionTypeMaterial ?? null,
+      descriptionSupply: payload?.descriptionSupply ?? null,
+      descriptionManegement: payload?.descriptionManegement ?? null,
+      descriptionRule: payload?.descriptionRule ?? null,
+      codeSaab: payload?.codeSaab ?? null,
+      warningGeneral: payload?.warningGeneral ?? null,
+      startDate: payload?.startDate ?? null,
+      endDate: payload?.endDate ?? null,
+      supplyId: payload?.supplyId ?? null,
+      manegementId: payload?.manegementId ?? null,
+      groupId: payload?.groupId ?? null,
+      ruleId: payload?.ruleId ?? null,
+      typeMaterialId: payload?.typeMaterialId ?? null,
+      active: payload?.active ?? true,
+      createdAt: nowIso(),
+      updatedAt: nowIso(),
+    };
+    MOCK_MATERIAL_SERVICES.push(newService);
+    persist('materials_services_v1', MOCK_MATERIAL_SERVICES);
+    return created(serializeMaterialService(newService));
+  }
+
+  // PUT /api/MaterialService/{id} -> update
+  if (method === 'put' && serviceIndex !== undefined) {
+    const target = MOCK_MATERIAL_SERVICES.find((s) => s.id === serviceIndex);
+    if (!target) {
+      return failure(404, `MaterialService ${serviceIndex} was not found`);
+    }
+    const payload = context.body as Partial<MockMaterialService>;
+    Object.assign(target, payload, { id: serviceIndex, updatedAt: nowIso() });
+    persist('materials_services_v1', MOCK_MATERIAL_SERVICES);
+    return ok(serializeMaterialService(target));
+  }
+
+  // PATCH /api/MaterialService/{id}/activate
+  if (
+    method === 'patch' &&
+    serviceIndex !== undefined &&
+    subAction === 'activate'
+  ) {
+    const target = MOCK_MATERIAL_SERVICES.find((s) => s.id === serviceIndex);
+    if (!target) {
+      return failure(404, `MaterialService ${serviceIndex} was not found`);
+    }
+    target.active = true;
+    target.updatedAt = nowIso();
+    persist('materials_services_v1', MOCK_MATERIAL_SERVICES);
+    return ok(serializeMaterialService(target));
+  }
+
+  // PATCH /api/MaterialService/{id}/deactivate
+  if (
+    method === 'patch' &&
+    serviceIndex !== undefined &&
+    subAction === 'deactivate'
+  ) {
+    const target = MOCK_MATERIAL_SERVICES.find((s) => s.id === serviceIndex);
+    if (!target) {
+      return failure(404, `MaterialService ${serviceIndex} was not found`);
+    }
+    target.active = false;
+    target.updatedAt = nowIso();
+    persist('materials_services_v1', MOCK_MATERIAL_SERVICES);
+    return ok(serializeMaterialService(target));
+  }
+
+  return failure(
+    405,
+    `${method.toUpperCase()} is not supported for /api/MaterialService/${segments.slice(1).join('/')}`,
+  );
+}
+
+/**
+ * Handles /api/MaterialServiceLink requests.
+ */
+function handleMaterialServiceLinks(
+  context: MockRequestContext,
+  segments: string[],
+): HttpResponse<unknown> {
+  const method = context.method;
+  const serviceIndex = segments[1] ? toNumber(segments[1]) : undefined;
+  const subAction = normalize(segments[2]);
+  const linkIndex = segments[3] ? toNumber(segments[3]) : undefined;
+
+  // GET /api/MaterialServiceLink/{id}/paginated
+  if (
+    method === 'get' &&
+    segments.length === 3 &&
+    serviceIndex !== undefined &&
+    normalize(segments[2]) === 'paginated'
+  ) {
+    const serviceLinks = MOCK_MATERIAL_SERVICE_LINKS.filter(
+      (l) => l.materialServiceId === serviceIndex,
+    );
+    const paginated = paginate(
+      serviceLinks.map(serializeMaterialServiceLink),
+      context,
+    );
+    return ok(paginated);
+  }
+
+  // GET /api/MaterialServiceLink/paginated/{idUnit}
+  if (
+    method === 'get' &&
+    segments.length === 3 &&
+    normalize(segments[1]) === 'paginated' &&
+    segments[2] !== undefined
+  ) {
+    const idUnit = toNumber(segments[2]);
+    const serviceLinks = MOCK_MATERIAL_SERVICE_LINKS.filter(
+      (l) => l.unitId === idUnit,
+    );
+    const paginated = paginate(
+      serviceLinks.map(serializeMaterialServiceLink),
+      context,
+    );
+    return ok(paginated);
+  }
+
+  // POST /api/MaterialServiceLink/{idMaterialService}/link
+  if (
+    method === 'post' &&
+    segments.length === 3 &&
+    serviceIndex !== undefined &&
+    normalize(segments[2]) === 'link'
+  ) {
+    const payload = context.body as { idsMaterialsServices?: number[] };
+    const materialIds = payload?.idsMaterialsServices ?? [];
+
+    for (const materialServiceId of materialIds) {
+      const material = MOCK_MATERIAL_SERVICES.find(
+        (s) => s.id === materialServiceId,
+      );
+      if (!material) continue;
+
+      const exists = MOCK_MATERIAL_SERVICE_LINKS.some(
+        (l) => l.materialServiceId === materialServiceId && l.unitId === serviceIndex,
+      );
+      if (exists) continue;
+
+      const newLink: MockMaterialServiceLink = {
+        id: nextMockId(MOCK_MATERIAL_SERVICE_LINKS),
+        idMaterialServiceLink: nextMockId(MOCK_MATERIAL_SERVICE_LINKS),
+        materialServiceId,
+        unitId: serviceIndex,
+        descriptionTypeMaterial: material.descriptionTypeMaterial ?? 'Material',
+        descriptionGroup: material.descriptionGroup ?? '',
+        description: material.description,
+        startDate: material.startDate ?? new Date().toISOString().split('T')[0],
+        endDate: material.endDate ?? new Date().toISOString().split('T')[0],
+        active: true,
+        createdAt: nowIso(),
+        updatedAt: nowIso(),
+      };
+      MOCK_MATERIAL_SERVICE_LINKS.push(newLink);
+    }
+
+    persist('material_service_links_v1', MOCK_MATERIAL_SERVICE_LINKS);
+    return created(MOCK_MATERIAL_SERVICE_LINKS.map(serializeMaterialServiceLink));
+  }
+
+  // PUT /api/MaterialServiceLink/{idMaterialService}/link/{idMaterialServiceLink}
+  if (
+    method === 'put' &&
+    segments.length === 4 &&
+    serviceIndex !== undefined &&
+    normalize(segments[2]) === 'link' &&
+    linkIndex !== undefined
+  ) {
+    const target = MOCK_MATERIAL_SERVICE_LINKS.find(
+      (l) => l.idMaterialServiceLink === linkIndex,
+    );
+    if (!target) {
+      return failure(
+        404,
+        `MaterialServiceLink ${linkIndex} was not found`,
+      );
+    }
+    const payload = context.body as Partial<MockMaterialServiceLink>;
+    Object.assign(target, payload, {
+      idMaterialServiceLink: linkIndex,
+      updatedAt: nowIso(),
+    });
+    persist('material_service_links_v1', MOCK_MATERIAL_SERVICE_LINKS);
+    return ok(serializeMaterialServiceLink(target));
+  }
+
+  // DELETE /api/MaterialServiceLink/{idMaterialService}/unlink/{idMaterialServiceLink}
+  if (
+    method === 'delete' &&
+    segments.length === 4 &&
+    serviceIndex !== undefined &&
+    normalize(segments[2]) === 'unlink' &&
+    linkIndex !== undefined
+  ) {
+    const index = MOCK_MATERIAL_SERVICE_LINKS.findIndex(
+      (l) => l.idMaterialServiceLink === linkIndex,
+    );
+    if (index === -1) {
+      return failure(
+        404,
+        `MaterialServiceLink ${linkIndex} was not found`,
+      );
+    }
+    MOCK_MATERIAL_SERVICE_LINKS.splice(index, 1);
+    persist('material_service_links_v1', MOCK_MATERIAL_SERVICE_LINKS);
+    return ok({});
+  }
+
+  // PATCH /api/MaterialServiceLink/{idMaterialService}/activate/{idMaterialServiceLink}
+  if (
+    method === 'patch' &&
+    segments.length === 4 &&
+    serviceIndex !== undefined &&
+    normalize(segments[2]) === 'activate' &&
+    linkIndex !== undefined
+  ) {
+    const target = MOCK_MATERIAL_SERVICE_LINKS.find(
+      (l) => l.idMaterialServiceLink === linkIndex,
+    );
+    if (!target) {
+      return failure(
+        404,
+        `MaterialServiceLink ${linkIndex} was not found`,
+      );
+    }
+    target.active = true;
+    target.updatedAt = nowIso();
+    persist('material_service_links_v1', MOCK_MATERIAL_SERVICE_LINKS);
+    return ok(serializeMaterialServiceLink(target));
+  }
+
+  // PATCH /api/MaterialServiceLink/{idMaterialService}/deactivate/{idMaterialServiceLink}
+  if (
+    method === 'patch' &&
+    segments.length === 4 &&
+    serviceIndex !== undefined &&
+    normalize(segments[2]) === 'deactivate' &&
+    linkIndex !== undefined
+  ) {
+    const target = MOCK_MATERIAL_SERVICE_LINKS.find(
+      (l) => l.idMaterialServiceLink === linkIndex,
+    );
+    if (!target) {
+      return failure(
+        404,
+        `MaterialServiceLink ${linkIndex} was not found`,
+      );
+    }
+    target.active = false;
+    target.updatedAt = nowIso();
+    persist('material_service_links_v1', MOCK_MATERIAL_SERVICE_LINKS);
+    return ok(serializeMaterialServiceLink(target));
+  }
+
+  // PUT /api/MaterialServiceLink/link/{idUnit}
+  if (
+    method === 'put' &&
+    segments.length === 3 &&
+    normalize(segments[1]) === 'link' &&
+    segments[2] !== undefined
+  ) {
+    const idUnit = toNumber(segments[2])!;
+    const payload = context.body as { idsMaterialsServices?: number[] };
+    const materialIds = payload?.idsMaterialsServices ?? [];
+
+    for (const materialServiceId of materialIds) {
+      const material = MOCK_MATERIAL_SERVICES.find(
+        (s) => s.id === materialServiceId,
+      );
+      if (!material) continue;
+
+      const exists = MOCK_MATERIAL_SERVICE_LINKS.some(
+        (l) => l.materialServiceId === materialServiceId && l.unitId === idUnit,
+      );
+      if (exists) continue;
+
+      const newLink: MockMaterialServiceLink = {
+        id: nextMockId(MOCK_MATERIAL_SERVICE_LINKS),
+        idMaterialServiceLink: nextMockId(MOCK_MATERIAL_SERVICE_LINKS),
+        materialServiceId,
+        unitId: idUnit,
+        descriptionTypeMaterial: material.descriptionTypeMaterial ?? 'Material',
+        descriptionGroup: material.descriptionGroup ?? '',
+        description: material.description,
+        startDate: material.startDate ?? new Date().toISOString().split('T')[0],
+        endDate: material.endDate ?? new Date().toISOString().split('T')[0],
+        active: true,
+        createdAt: nowIso(),
+        updatedAt: nowIso(),
+      };
+      MOCK_MATERIAL_SERVICE_LINKS.push(newLink);
+    }
+
+    persist('material_service_links_v1', MOCK_MATERIAL_SERVICE_LINKS);
+    return ok({ linked: true });
+  }
+
+  // PUT /api/MaterialServiceLink/{id}/unlink
+  if (
+    method === 'put' &&
+    segments.length === 3 &&
+    normalize(segments[2]) === 'unlink' &&
+    segments[1] !== undefined
+  ) {
+    const linkId = toNumber(segments[1]);
+    const target = MOCK_MATERIAL_SERVICE_LINKS.find(
+      (l) => l.idMaterialServiceLink === linkId,
+    );
+    if (!target) {
+      return failure(404, `MaterialServiceLink ${linkId} was not found`);
+    }
+    target.active = false;
+    target.updatedAt = nowIso();
+    persist('material_service_links_v1', MOCK_MATERIAL_SERVICE_LINKS);
+    return ok({ unlinked: true });
+  }
+
+  return failure(
+    405,
+    `${method.toUpperCase()} is not supported for /api/MaterialServiceLink/${segments.slice(1).join('/')}`,
+  );
+}
+
+/**
+ * Handles /api/MaterialServiceWarning requests.
+ */
+function handleMaterialServiceWarnings(
+  context: MockRequestContext,
+  segments: string[],
+): HttpResponse<unknown> {
+  const method = context.method;
+  const serviceIndex = segments[1] ? toNumber(segments[1]) : undefined;
+  const subAction = normalize(segments[2]);
+  const warningIndex = segments[3] ? toNumber(segments[3]) : undefined;
+
+  // GET /api/MaterialServiceWarning/{id}/paginated
+  if (
+    method === 'get' &&
+    segments.length === 3 &&
+    serviceIndex !== undefined &&
+    normalize(segments[2]) === 'paginated'
+  ) {
+    const warnings = MOCK_MATERIAL_SERVICE_WARNINGS.filter(
+      (w) => w.idMaterialService === serviceIndex,
+    );
+    const paginated = paginate(
+      warnings.map(serializeMaterialServiceWarning),
+      context,
+    );
+    return ok(paginated);
+  }
+
+  // GET /api/MaterialServiceWarning/{idMaterialService}/descricoes/{idUnit}
+  if (
+    method === 'get' &&
+    segments.length === 4 &&
+    serviceIndex !== undefined &&
+    normalize(segments[2]) === 'descricoes' &&
+    segments[3] !== undefined
+  ) {
+    const idUnit = toNumber(segments[3]);
+    const warnings = MOCK_MATERIAL_SERVICE_WARNINGS.filter(
+      (w) => w.idMaterialService === serviceIndex,
+    );
+    return ok(warnings.map(serializeMaterialServiceWarning));
+  }
+
+  // POST /api/MaterialServiceWarning/{idMaterialService}
+  if (method === 'post' && segments.length === 2 && serviceIndex !== undefined) {
+    const payload = context.body as Partial<MockMaterialServiceWarning>;
+    const newWarning: MockMaterialServiceWarning = {
+      id: nextMockId(MOCK_MATERIAL_SERVICE_WARNINGS),
+      idMaterialService: serviceIndex,
+      description: payload?.description ?? 'New Warning',
+      active: true,
+      startDate: payload?.startDate ?? null,
+      endDate: payload?.endDate ?? null,
+      createdAt: nowIso(),
+      updatedAt: nowIso(),
+    };
+    MOCK_MATERIAL_SERVICE_WARNINGS.push(newWarning);
+    persist('material_service_warnings_v1', MOCK_MATERIAL_SERVICE_WARNINGS);
+    return created(serializeMaterialServiceWarning(newWarning));
+  }
+
+  // PUT /api/MaterialServiceWarning/{idMaterialService}/{idWarningMaterialService}
+  if (
+    method === 'put' &&
+    segments.length === 3 &&
+    serviceIndex !== undefined &&
+    warningIndex !== undefined
+  ) {
+    const target = MOCK_MATERIAL_SERVICE_WARNINGS.find(
+      (w) => w.id === warningIndex,
+    );
+    if (!target) {
+      return failure(
+        404,
+        `MaterialServiceWarning ${warningIndex} was not found`,
+      );
+    }
+    const payload = context.body as Partial<MockMaterialServiceWarning>;
+    Object.assign(target, payload, {
+      id: warningIndex,
+      updatedAt: nowIso(),
+    });
+    persist('material_service_warnings_v1', MOCK_MATERIAL_SERVICE_WARNINGS);
+    return ok(serializeMaterialServiceWarning(target));
+  }
+
+  // PATCH /api/MaterialServiceWarning/{idMaterialService}/activate/{idWarningMaterialService}
+  if (
+    method === 'patch' &&
+    segments.length === 4 &&
+    serviceIndex !== undefined &&
+    normalize(segments[2]) === 'activate' &&
+    warningIndex !== undefined
+  ) {
+    const target = MOCK_MATERIAL_SERVICE_WARNINGS.find(
+      (w) => w.id === warningIndex,
+    );
+    if (!target) {
+      return failure(
+        404,
+        `MaterialServiceWarning ${warningIndex} was not found`,
+      );
+    }
+    target.active = true;
+    target.updatedAt = nowIso();
+    persist('material_service_warnings_v1', MOCK_MATERIAL_SERVICE_WARNINGS);
+    return ok(serializeMaterialServiceWarning(target));
+  }
+
+  // PATCH /api/MaterialServiceWarning/{idMaterialService}/desativar/{idWarningMaterialService}
+  if (
+    method === 'patch' &&
+    segments.length === 4 &&
+    serviceIndex !== undefined &&
+    normalize(segments[2]) === 'desativar' &&
+    warningIndex !== undefined
+  ) {
+    const target = MOCK_MATERIAL_SERVICE_WARNINGS.find(
+      (w) => w.id === warningIndex,
+    );
+    if (!target) {
+      return failure(
+        404,
+        `MaterialServiceWarning ${warningIndex} was not found`,
+      );
+    }
+    target.active = false;
+    target.updatedAt = nowIso();
+    persist('material_service_warnings_v1', MOCK_MATERIAL_SERVICE_WARNINGS);
+    return ok(serializeMaterialServiceWarning(target));
+  }
+
+  // DELETE /api/MaterialServiceWarning/{idMaterialService}/{idWarningMaterialService}
+  if (
+    method === 'delete' &&
+    segments.length === 3 &&
+    serviceIndex !== undefined &&
+    warningIndex !== undefined
+  ) {
+    const index = MOCK_MATERIAL_SERVICE_WARNINGS.findIndex(
+      (w) => w.id === warningIndex,
+    );
+    if (index === -1) {
+      return failure(
+        404,
+        `MaterialServiceWarning ${warningIndex} was not found`,
+      );
+    }
+    MOCK_MATERIAL_SERVICE_WARNINGS.splice(index, 1);
+    persist('material_service_warnings_v1', MOCK_MATERIAL_SERVICE_WARNINGS);
+    return ok({});
+  }
+
+  return failure(
+    405,
+    `${method.toUpperCase()} is not supported for /api/MaterialServiceWarning/${segments.slice(1).join('/')}`,
+  );
+}
+
+/**
+ * Handles /api/Process requests.
+ */
+function handleProcesses(
+  context: MockRequestContext,
+  segments: string[],
+): HttpResponse<unknown> {
+  const method = context.method;
+  const unitIndex = segments[1] ? toNumber(segments[1]) : undefined;
+  const subAction = normalize(segments[2]);
+  const processId = segments[3] ? toNumber(segments[3]) : undefined;
+
+  // GET /api/Process/{idUnit}/paginated
+  if (
+    method === 'get' &&
+    segments.length === 3 &&
+    unitIndex !== undefined &&
+    normalize(segments[2]) === 'paginated'
+  ) {
+    const unitProcesses = MOCK_PROCESSES.filter((p) => p.unitId === unitIndex);
+    const paginated = paginate(unitProcesses.map(serializeProcess), context);
+    return ok(paginated);
+  }
+
+  // GET /api/Process/{idUnit}/processes -> list for dropdown
+  if (
+    method === 'get' &&
+    segments.length === 3 &&
+    unitIndex !== undefined &&
+    normalize(segments[2]) === 'processes'
+  ) {
+    const unitProcesses = MOCK_PROCESSES.filter((p) => p.unitId === unitIndex);
+    return ok(unitProcesses.map(serializeProcess));
+  }
+
+  // GET /api/Process/{idUnit}/years-process/{processNumber}
+  if (
+    method === 'get' &&
+    segments.length === 4 &&
+    unitIndex !== undefined &&
+    normalize(segments[2]) === 'years-process' &&
+    segments[3] !== undefined
+  ) {
+    const processNumber = segments[3];
+    const years = [...new Set(MOCK_PROCESSES
+      .filter((p) => p.unitId === unitIndex && p.processNumber === processNumber)
+      .map((p) => new Date(p.startDate!).getFullYear())
+    )];
+    return ok(years);
+  }
+
+  // GET /api/Process/status-process -> list of statuses
+  if (
+    method === 'get' &&
+    segments.length === 2 &&
+    normalize(segments[1]) === 'status-process'
+  ) {
+    return ok(MOCK_PROCESS_STATUSES.map(serializeProcessStatus));
+  }
+
+  // POST /api/Process/{idUnit} -> create
+  if (method === 'post' && segments.length === 2 && unitIndex !== undefined) {
+    const payload = context.body as Partial<MockProcess>;
+    const newProcess: MockProcess = {
+      id: nextMockId(MOCK_PROCESSES),
+      unitId: unitIndex,
+      processNumber: payload?.processNumber ?? 'PR-000000',
+      startDate: payload?.startDate ?? null,
+      endDate: payload?.endDate ?? null,
+      valueBudget: payload?.valueBudget ?? 0,
+      defalcation: payload?.defalcation ?? false,
+      changeOwnership: payload?.changeOwnership ?? false,
+      twoOpened: payload?.twoOpened ?? false,
+      reasonDefalcation: payload?.reasonDefalcation ?? null,
+      statusProcessId: payload?.statusProcessId ?? 1,
+      descriptionStatusProcess: payload?.descriptionStatusProcess ?? 'Em Andamento',
+      createdAt: nowIso(),
+      updatedAt: nowIso(),
+    };
+    MOCK_PROCESSES.push(newProcess);
+    persist('processes_v1', MOCK_PROCESSES);
+    return created(serializeProcess(newProcess));
+  }
+
+  // PUT /api/Process/{idUnit}/{processId} -> update
+  if (
+    method === 'put' &&
+    segments.length === 3 &&
+    unitIndex !== undefined &&
+    processId !== undefined
+  ) {
+    const target = MOCK_PROCESSES.find((p) => p.id === processId && p.unitId === unitIndex);
+    if (!target) {
+      return failure(404, `Process ${processId} was not found`);
+    }
+    const payload = context.body as Partial<MockProcess>;
+    Object.assign(target, payload, { id: processId, unitId: unitIndex, updatedAt: nowIso() });
+    persist('processes_v1', MOCK_PROCESSES);
+    return ok(serializeProcess(target));
+  }
+
+  return failure(
+    405,
+    `${method.toUpperCase()} is not supported for /api/Process/${segments.slice(1).join('/')}`,
+  );
+}
+
+/**
+ * Handles /api/StatusProcess requests.
+ */
+function handleProcessStatuses(
+  context: MockRequestContext,
+  segments: string[],
+): HttpResponse<unknown> {
+  const method = context.method;
+
+  if (method === 'get' && segments.length <= 1) {
+    return ok(MOCK_PROCESS_STATUSES.map(serializeProcessStatus));
+  }
+
+  return failure(
+    405,
+    `${method.toUpperCase()} is not supported for /api/StatusProcess/${segments.slice(1).join('/')}`,
   );
 }

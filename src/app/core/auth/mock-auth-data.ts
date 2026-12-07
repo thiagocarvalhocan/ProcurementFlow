@@ -54,6 +54,18 @@ const administratorFeatures: UserFeature[] = [
     code: FeatureCode.RequestMessage,
     actions: fullAccessActions(),
   },
+  {
+    id: 6,
+    name: 'Material & Service Association',
+    code: FeatureCode.MaterialsServicesUnits,
+    actions: fullAccessActions(),
+  },
+  {
+    id: 7,
+    name: 'Processes',
+    code: FeatureCode.Processes,
+    actions: fullAccessActions(),
+  },
 ];
 
 const viewerFeatures: UserFeature[] = [

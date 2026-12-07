@@ -2,7 +2,12 @@ import { HttpResponse } from '@angular/common/http';
 import { MOCK_FEATURE_CATALOG } from './mock-api-database';
 import {
   MockEntityEvent,
+  MockMaterialService,
+  MockMaterialServiceLink,
+  MockMaterialServiceWarning,
   MockPaginatedResult,
+  MockProcess,
+  MockProcessStatus,
   MockProfile,
   MockRequestContext,
   MockUnit,
@@ -212,6 +217,32 @@ export function serializeFeatureForForm(profileFeatures: MockRow[]): MockRow[] {
   }));
 }
 
+
+export function serializeProcess(process: MockProcess): MockRow {
+  return {
+    id: process.id,
+    unitId: process.unitId,
+    processNumber: process.processNumber,
+    startDate: process.startDate ?? null,
+    endDate: process.endDate ?? null,
+    valueBudget: process.valueBudget,
+    defalcation: process.defalcation,
+    changeOwnership: process.changeOwnership,
+    twoOpened: process.twoOpened,
+    reasonDefalcation: process.reasonDefalcation ?? null,
+    statusProcessId: process.statusProcessId,
+    descriptionStatusProcess: process.descriptionStatusProcess,
+  };
+}
+
+export function serializeProcessStatus(status: MockProcessStatus): MockRow {
+  return {
+    id: status.id,
+    description: status.description,
+    isActive: status.isActive,
+  };
+}
+
 export function serializeEvent(event: MockEntityEvent): MockRow {
   return {
     ...event,
@@ -226,3 +257,59 @@ export function serializeEvent(event: MockEntityEvent): MockRow {
     editType: null,
   };
 }
+
+export function serializeMaterialService(
+  service: MockMaterialService,
+): MockRow {
+  return {
+    id: service.id,
+    description: service.description,
+    descriptionGroup: service.descriptionGroup ?? null,
+    descriptionTypeMaterial: service.descriptionTypeMaterial ?? null,
+    descriptionSupply: service.descriptionSupply ?? null,
+    descriptionManegement: service.descriptionManegement ?? null,
+    descriptionRule: service.descriptionRule ?? null,
+    codeSaab: service.codeSaab ?? null,
+    warningGeneral: service.warningGeneral ?? null,
+    startDate: service.startDate ?? null,
+    endDate: service.endDate ?? null,
+    supplyId: service.supplyId ?? null,
+    manegementId: service.manegementId ?? null,
+    groupId: service.groupId ?? null,
+    ruleId: service.ruleId ?? null,
+    typeMaterialId: service.typeMaterialId ?? null,
+    active: service.active,
+  };
+}
+
+export function serializeMaterialServiceLink(
+  link: MockMaterialServiceLink,
+): MockRow {
+  return {
+    id: link.id,
+    idMaterialServiceLink: link.idMaterialServiceLink,
+    materialServiceId: link.materialServiceId,
+    unitId: link.unitId,
+    descriptionTypeMaterial: link.descriptionTypeMaterial,
+    descriptionGroup: link.descriptionGroup,
+    description: link.description,
+    startDate: link.startDate,
+    endDate: link.endDate,
+    active: link.active,
+  };
+}
+
+export function serializeMaterialServiceWarning(
+  warning: MockMaterialServiceWarning,
+): MockRow {
+  return {
+    id: warning.id,
+    idMaterialService: warning.idMaterialService,
+    description: warning.description,
+    active: warning.active,
+    startDate: warning.startDate ?? null,
+    endDate: warning.endDate ?? null,
+  };
+}
+
+
