@@ -97,7 +97,7 @@ export class MaterialServiceAlertService {
   ) {
     return this.http.patch<any | null>(
       this.uri.concat(
-        `/${idMaterialService}/desativar/${idWarningMaterialService}`,
+        `/${idMaterialService}/disable/${idWarningMaterialService}`,
       ),
       null,
     );
