@@ -79,7 +79,7 @@ export class MaterialServiceLinkService {
     );
   }
 
-  delete(
+  unlink(
     idMaterialService: number | undefined,
     idMaterialServiceLink: number | undefined,
   ) {
@@ -131,9 +131,5 @@ export class MaterialServiceLinkService {
 
   link(idUnit: number | null, payload: MaterialLinkPayload) {
     return this.http.put(this.uri.concat(`/link/${idUnit}`), payload);
-  }
-
-  unlink(id: number | null) {
-    return this.http.put(this.uri.concat(`/${id}/unlink`), {});
   }
 }

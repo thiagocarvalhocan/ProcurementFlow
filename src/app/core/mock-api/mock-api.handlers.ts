@@ -1,4 +1,4 @@
-﻿import { HttpResponse } from '@angular/common/http';
+﻿import { HttpParams, HttpResponse } from '@angular/common/http';
 import {
   MOCK_EVENTS,
   MOCK_FEATURE_CATALOG,
@@ -106,6 +106,7 @@ export function isMockApiUrl(url: string): boolean {
 export function buildMockRequestContext(request: {
   method: string;
   url: string;
+  params?: HttpParams;
   body?: unknown;
 }): MockRequestContext {
   const queryIndex = request.url.indexOf('?');
@@ -116,6 +117,17 @@ export function buildMockRequestContext(request: {
     params[key] = value;
   });
 
+  // Angular's functional interceptor does NOT serialize HttpParams into req.url.
+  // Read them from request.params (HttpParams) so sortBy/sortDirection etc. are available.
+  const httpParams = request.params;
+  if (httpParams) {
+    httpParams.keys().forEach((key) => {
+      const value = httpParams.get(key);
+      if (value !== null) {
+        params[key] = value;
+      }
+    });
+  }
   return {
     method: request.method.toLowerCase(),
     path: extractMockPath(request.url),
@@ -178,7 +190,7 @@ export function handleMockApiRequest(
     case 'materialservice-warning':
     case 'materialservicewarnings':
       return handleMaterialServiceWarnings(context, segments);
-        case 'process':
+    case 'process':
     case 'processes':
       return handleProcesses(context, segments);
     case 'statusprocess':
@@ -327,7 +339,9 @@ function toProfileSummaries(source: unknown): MockProfileSummary[] {
     if (!known) {
       known = {
         id,
-        name: String(pick(item, ['description', 'name', 'text']) ?? `Profile ${id}`),
+        name: String(
+          pick(item, ['description', 'name', 'text']) ?? `Profile ${id}`,
+        ),
         description: String(pick(item, ['description', 'text']) ?? ''),
         accessDeniedEmail: 'support@procurementflow.demo',
         allowEditing: true,
@@ -337,7 +351,12 @@ function toProfileSummaries(source: unknown): MockProfileSummary[] {
             name: 'User Management',
             code: 'Users',
             actions: [
-              { id: 1, description: ActionCode.View, code: ActionCode.View, isActive: true },
+              {
+                id: 1,
+                description: ActionCode.View,
+                code: ActionCode.View,
+                isActive: true,
+              },
             ],
           },
         ],
@@ -852,13 +871,18 @@ function handleUnits(
       return ok({ unitId: unit.id, linked: true });
     }
 
-    const centerCost = MOCK_CostCenters.find((cc) => cc.id === centerCostToLink);
+    const centerCost = MOCK_CostCenters.find(
+      (cc) => cc.id === centerCostToLink,
+    );
 
     if (!centerCost) {
       return failure(404, 'CostCenter ' + centerCostToLink + ' was not found');
     }
 
-    costCenters.push({ id: centerCost.id, description: centerCost.description });
+    costCenters.push({
+      id: centerCost.id,
+      description: centerCost.description,
+    });
     unit.costCenters = costCenters;
     unit.updatedAt = nowIso();
     persist('units_v1', MOCK_UNITS);
@@ -966,8 +990,14 @@ function handleUnits(
     });
   }
 
-  return failure(405, method.toUpperCase() + ' is not supported for /api/Unit/' + segments.slice(1).join('/'));
-}function handleEvents(
+  return failure(
+    405,
+    method.toUpperCase() +
+      ' is not supported for /api/Unit/' +
+      segments.slice(1).join('/'),
+  );
+}
+function handleEvents(
   context: MockRequestContext,
   segments: string[],
 ): HttpResponse<unknown> {
@@ -1418,9 +1448,13 @@ function handleCostCenters(
 
   // POST /api/cost-centers -> create
   if (method === 'post') {
-    const newId = MOCK_CostCenters.reduce((max, cc) => Math.max(max, cc.id), 0) + 1;
+    const newId =
+      MOCK_CostCenters.reduce((max, cc) => Math.max(max, cc.id), 0) + 1;
     const body = context.body as { description?: string } | undefined;
-    const newCostCenter = { id: newId, description: body?.description ?? 'New CostCenter' };
+    const newCostCenter = {
+      id: newId,
+      description: body?.description ?? 'New CostCenter',
+    };
     MOCK_CostCenters.push(newCostCenter);
     persist('costcenters_v1', MOCK_CostCenters);
     return ok(newCostCenter);
@@ -1429,7 +1463,8 @@ function handleCostCenters(
   // PUT /api/cost-center/{id} -> update
   if (method === 'put' && costCenterIndex !== undefined) {
     const target = MOCK_CostCenters.find((cc) => cc.id === costCenterIndex);
-    if (!target) return failure(404, 'CostCenter ' + costCenterIndex + ' was not found');
+    if (!target)
+      return failure(404, 'CostCenter ' + costCenterIndex + ' was not found');
     const body = context.body as { description?: string } | undefined;
     target.description = body?.description ?? target.description;
     persist('costcenters_v1', MOCK_CostCenters);
@@ -1439,7 +1474,8 @@ function handleCostCenters(
   // DELETE /api/cost-center/{id} -> delete
   if (method === 'delete' && costCenterIndex !== undefined) {
     const index = MOCK_CostCenters.findIndex((cc) => cc.id === costCenterIndex);
-    if (index === -1) return failure(404, 'CostCenter ' + costCenterIndex + ' was not found');
+    if (index === -1)
+      return failure(404, 'CostCenter ' + costCenterIndex + ' was not found');
     MOCK_CostCenters.splice(index, 1);
     persist('costcenters_v1', MOCK_CostCenters);
     return ok({});
@@ -1474,7 +1510,8 @@ function handleRajs(
 
   // POST /api/rajs -> create
   if (method === 'post') {
-    const newId = MOCK_RAJs.reduce((max, raj) => Math.max(max, raj.id ?? 0), 0) + 1;
+    const newId =
+      MOCK_RAJs.reduce((max, raj) => Math.max(max, raj.id ?? 0), 0) + 1;
     const body = context.body as { description?: string } | undefined;
     const newRaj = { id: newId, description: body?.description ?? 'New RAJ' };
     MOCK_RAJs.push(newRaj);
@@ -1556,10 +1593,115 @@ function handleMaterialServices(
     const linkedServiceIds = MOCK_MATERIAL_SERVICE_LINKS.map(
       (l) => l.materialServiceId,
     );
-    const available = MOCK_MATERIAL_SERVICES.filter(
+    const description = String(context.params['Description'] ?? '')
+      .trim()
+      .toLowerCase();
+
+    let available = MOCK_MATERIAL_SERVICES.filter(
       (s) => !linkedServiceIds.includes(s.id),
     );
-    return ok(available.map(serializeMaterialService));
+
+    if (description) {
+      available = available.filter((s) =>
+        String(s.description ?? '')
+          .toLowerCase()
+          .includes(description),
+      );
+    }
+
+    const sortBy = String(
+      context.params['SortBy'] ?? context.params['sortBy'] ?? '',
+    ).trim();
+    const sortDirection = String(
+      context.params['SortDirection'] ??
+        context.params['sortDirection'] ??
+        'Ascending',
+    ).trim();
+    if (sortBy) {
+      const factor = /^desc/i.test(sortDirection) ? -1 : 1;
+      available = [...available].sort((left, right) => {
+        const leftValue = left[sortBy as keyof MockMaterialService];
+        const rightValue = right[sortBy as keyof MockMaterialService];
+        if (typeof leftValue === 'number' && typeof rightValue === 'number') {
+          return (leftValue - rightValue) * factor;
+        }
+        return (
+          String(leftValue ?? '').localeCompare(String(rightValue ?? '')) *
+          factor
+        );
+      });
+    }
+
+    const take = toNumber(context.params['take']) ?? 10;
+    const skip = toNumber(context.params['skip']) ?? 0;
+    const data = available
+      .slice(skip, skip + take)
+      .map(serializeMaterialService);
+
+    return ok({ data, totalElements: available.length });
+  }
+
+  // GET /api/MaterialService/to-link/budget/{idBudget}
+  if (
+    method === 'get' &&
+    segments.length === 4 &&
+    normalize(segments[1]) === 'to-link' &&
+    normalize(segments[2]) === 'budget' &&
+    segments[3] !== undefined
+  ) {
+    const idBudget = toNumber(segments[3]);
+    const description = String(
+      context.params['Description'] ?? context.params['SearchString'] ?? '',
+    )
+      .trim()
+      .toLowerCase();
+
+    let available = MOCK_MATERIAL_SERVICES.filter((s) => s.active);
+
+    if (description) {
+      available = available.filter((s) =>
+        String(s.description ?? '')
+          .toLowerCase()
+          .includes(description),
+      );
+    }
+
+    const sortBy = String(
+      context.params['SortBy'] ?? context.params['sortBy'] ?? '',
+    ).trim();
+    const sortDirection = String(
+      context.params['SortDirection'] ??
+        context.params['sortDirection'] ??
+        'Ascending',
+    ).trim();
+    if (sortBy) {
+      const factor = /^desc/i.test(sortDirection) ? -1 : 1;
+      available = [...available].sort((left, right) => {
+        const leftValue = left[sortBy as keyof MockMaterialService];
+        const rightValue = right[sortBy as keyof MockMaterialService];
+        if (typeof leftValue === 'number' && typeof rightValue === 'number') {
+          return (leftValue - rightValue) * factor;
+        }
+        return (
+          String(leftValue ?? '').localeCompare(String(rightValue ?? '')) *
+          factor
+        );
+      });
+    }
+
+    const take = toNumber(context.params['take']) ?? 10;
+    const skip = toNumber(context.params['skip']) ?? 0;
+    const data = available.slice(skip, skip + take).map((s) => ({
+      materialServiceId: s.id,
+      description: s.description ?? '',
+      startDate: s.startDate ?? null,
+      endDate: s.endDate ?? null,
+      descriptionTypeMaterial: s.descriptionTypeMaterial ?? '',
+      descriptionRule: s.descriptionRule ?? '',
+      onSchedule: s.active,
+    }));
+
+    return ok({ data, totalElements: available.length });
   }
 
   // POST /api/MaterialService -> create
@@ -1705,7 +1847,9 @@ function handleMaterialServiceLinks(
       if (!material) continue;
 
       const exists = MOCK_MATERIAL_SERVICE_LINKS.some(
-        (l) => l.materialServiceId === materialServiceId && l.unitId === serviceIndex,
+        (l) =>
+          l.materialServiceId === materialServiceId &&
+          l.unitId === serviceIndex,
       );
       if (exists) continue;
 
@@ -1727,7 +1871,9 @@ function handleMaterialServiceLinks(
     }
 
     persist('material_service_links_v1', MOCK_MATERIAL_SERVICE_LINKS);
-    return created(MOCK_MATERIAL_SERVICE_LINKS.map(serializeMaterialServiceLink));
+    return created(
+      MOCK_MATERIAL_SERVICE_LINKS.map(serializeMaterialServiceLink),
+    );
   }
 
   // PUT /api/MaterialServiceLink/{idMaterialService}/link/{idMaterialServiceLink}
@@ -1742,10 +1888,7 @@ function handleMaterialServiceLinks(
       (l) => l.idMaterialServiceLink === linkIndex,
     );
     if (!target) {
-      return failure(
-        404,
-        `MaterialServiceLink ${linkIndex} was not found`,
-      );
+      return failure(404, `MaterialServiceLink ${linkIndex} was not found`);
     }
     const payload = context.body as Partial<MockMaterialServiceLink>;
     Object.assign(target, payload, {
@@ -1768,10 +1911,7 @@ function handleMaterialServiceLinks(
       (l) => l.idMaterialServiceLink === linkIndex,
     );
     if (index === -1) {
-      return failure(
-        404,
-        `MaterialServiceLink ${linkIndex} was not found`,
-      );
+      return failure(404, `MaterialServiceLink ${linkIndex} was not found`);
     }
     MOCK_MATERIAL_SERVICE_LINKS.splice(index, 1);
     persist('material_service_links_v1', MOCK_MATERIAL_SERVICE_LINKS);
@@ -1790,10 +1930,7 @@ function handleMaterialServiceLinks(
       (l) => l.idMaterialServiceLink === linkIndex,
     );
     if (!target) {
-      return failure(
-        404,
-        `MaterialServiceLink ${linkIndex} was not found`,
-      );
+      return failure(404, `MaterialServiceLink ${linkIndex} was not found`);
     }
     target.active = true;
     target.updatedAt = nowIso();
@@ -1813,10 +1950,7 @@ function handleMaterialServiceLinks(
       (l) => l.idMaterialServiceLink === linkIndex,
     );
     if (!target) {
-      return failure(
-        404,
-        `MaterialServiceLink ${linkIndex} was not found`,
-      );
+      return failure(404, `MaterialServiceLink ${linkIndex} was not found`);
     }
     target.active = false;
     target.updatedAt = nowIso();
@@ -1938,13 +2072,18 @@ function handleMaterialServiceWarnings(
   }
 
   // POST /api/MaterialServiceWarning/{idMaterialService}
-  if (method === 'post' && segments.length === 2 && serviceIndex !== undefined) {
+  if (
+    method === 'post' &&
+    segments.length === 2 &&
+    serviceIndex !== undefined
+  ) {
     const payload = context.body as Partial<MockMaterialServiceWarning>;
     const newWarning: MockMaterialServiceWarning = {
       id: nextMockId(MOCK_MATERIAL_SERVICE_WARNINGS),
       idMaterialService: serviceIndex,
-      description: payload?.description ?? 'New Warning',
+      alertTypeDescription: payload?.alertTypeDescription ?? 'New Warning',
       active: true,
+      alerts: payload?.alerts ?? ['New Warning'],
       startDate: payload?.startDate ?? null,
       endDate: payload?.endDate ?? null,
       createdAt: nowIso(),
@@ -2003,12 +2142,12 @@ function handleMaterialServiceWarnings(
     return ok(serializeMaterialServiceWarning(target));
   }
 
-  // PATCH /api/MaterialServiceWarning/{idMaterialService}/desativar/{idWarningMaterialService}
+  // PATCH /api/MaterialServiceWarning/{idMaterialService}/disable/{idWarningMaterialService}
   if (
     method === 'patch' &&
     segments.length === 4 &&
     serviceIndex !== undefined &&
-    normalize(segments[2]) === 'desativar' &&
+    normalize(segments[2]) === 'disable' &&
     warningIndex !== undefined
   ) {
     const target = MOCK_MATERIAL_SERVICE_WARNINGS.find(
@@ -2097,10 +2236,13 @@ function handleProcesses(
     segments[3] !== undefined
   ) {
     const processNumber = segments[3];
-    const years = [...new Set(MOCK_PROCESSES
-      .filter((p) => p.unitId === unitIndex && p.processNumber === processNumber)
-      .map((p) => new Date(p.startDate!).getFullYear())
-    )];
+    const years = [
+      ...new Set(
+        MOCK_PROCESSES.filter(
+          (p) => p.unitId === unitIndex && p.processNumber === processNumber,
+        ).map((p) => new Date(p.startDate!).getFullYear()),
+      ),
+    ];
     return ok(years);
   }
 
@@ -2128,7 +2270,8 @@ function handleProcesses(
       twoOpened: payload?.twoOpened ?? false,
       reasonDefalcation: payload?.reasonDefalcation ?? null,
       statusProcessId: payload?.statusProcessId ?? 1,
-      descriptionStatusProcess: payload?.descriptionStatusProcess ?? 'Em Andamento',
+      descriptionStatusProcess:
+        payload?.descriptionStatusProcess ?? 'Em Andamento',
       createdAt: nowIso(),
       updatedAt: nowIso(),
     };
@@ -2144,12 +2287,18 @@ function handleProcesses(
     unitIndex !== undefined &&
     processId !== undefined
   ) {
-    const target = MOCK_PROCESSES.find((p) => p.id === processId && p.unitId === unitIndex);
+    const target = MOCK_PROCESSES.find(
+      (p) => p.id === processId && p.unitId === unitIndex,
+    );
     if (!target) {
       return failure(404, `Process ${processId} was not found`);
     }
     const payload = context.body as Partial<MockProcess>;
-    Object.assign(target, payload, { id: processId, unitId: unitIndex, updatedAt: nowIso() });
+    Object.assign(target, payload, {
+      id: processId,
+      unitId: unitIndex,
+      updatedAt: nowIso(),
+    });
     persist('processes_v1', MOCK_PROCESSES);
     return ok(serializeProcess(target));
   }

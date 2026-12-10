@@ -23,7 +23,7 @@
 <br />
 
 <p-card>
-  <p-table #tb (onLazyLoad)="getLinks($event, 'onLazyLoad')" [lazy]="true" [value]="materialServiceLinks"
+  <p-table #tb id="MaterialServiceTable" (onLazyLoad)="getLinks($event)" [lazy]="true" [value]="materialServiceLinks"
     [paginator]="false" *ngIf="
       userPermissionService.hasPermission(
         'MaterialsServicesUnits',
@@ -104,8 +104,8 @@
   [totalItems]="totalItemsMaterialServiceLinksTable" [rows]="rowsMaterialServiceLinksTable"
   [options]="optionsLinksTable" (rowsChange)="onRowsChange($event)" (pageChange)="getLinks($event)"></app-paginator>
 
-<p-dialog modal="true" [(visible)]="isVisibleModalViewWarnings" resizable="false" draggable="false"
-  closable="false" closeOnEscape="false" class="p-dialog-v2" styleClass="w-[65%]">
+<p-dialog modal="true" [(visible)]="isVisibleModalViewWarnings" resizable="false" draggable="false" closable="false"
+  closeOnEscape="false" class="p-dialog-v2" styleClass="w-[65%]">
   <p-header>
     <div class="">View Warnings of Material or Service</div>
     <div class="container-button-close">
@@ -117,22 +117,23 @@
   <hr />
   <main>
     <form id="formWarning" [formGroup]="formWarning">
-      <div class="custom-warning">
-        <div class="grid grid-cols-1 gap-4 p-0">
+      <div class="">
+        <div class="gap-4">
           @for(item of warnings; track item.alertTypeDescription){
           @if(isWarningValid(item)){
-          <div class="col-span-1 items-center gap-4">
-            <label for="description" class="font-bold-body p-4">
+          <div class="items-center gap-4 pl-6">
+            <label class="font-bold-body">
               {{ item.alertTypeDescription }}:
             </label>
-            <br />
-            @for (warning of item.alerts; track warning) {
-            <li class="pl-6">
-              {{ warning }}
-            </li>
-            }
-          </div>
 
+            <ul class="pl-8 list-disc">
+              @for (warning of item.alerts; track warning) {
+              <li>
+                {{ warning }}
+              </li>
+              }
+            </ul>
+          </div>
           }
           }
         </div>
@@ -179,7 +180,7 @@
                 || isAccountantSameUnit()              
               )">
               <app-icon-search-normal />
-              Pesquisar
+              Search
             </p-button>
           </div>
         </div>
@@ -285,7 +286,7 @@
   <main>Do you really want to save this link?</main>
   <hr />
   <p-footer class="flex justify-end gap-4">
-    <p-button label="Not now" severity="danger" text="true" (click)="closeConfirmSaveLink()"
+    <p-button label="Not now" severity="danger" text="true" (click)="isVisibleSaveConfirm = false"
       styleClass="custom-confirm-no"></p-button>
     <p-button styleClass="custom-confirm-yes" (click)="saveLink()">
       Yes, save

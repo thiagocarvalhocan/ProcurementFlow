@@ -298,7 +298,7 @@ export class ProfileComponent {
     this.profileModalVisibility = true;
 
     if (mode === 'edit' || mode === 'view') {
-      const profile = args.profile;console.log(this.selectedProfile)
+      const profile = args.profile;
       this.selectedProfile =
         this.profileFeatureActions.find(
           (pfa) => pfa.profileId == profile.profileId,

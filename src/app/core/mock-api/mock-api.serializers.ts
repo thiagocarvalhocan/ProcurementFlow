@@ -105,10 +105,18 @@ export function paginate(
       ? page * take
       : toNumber(context.params['skip']) ?? 0;
 
-  const sortBy = String(context.params['sortBy'] ?? context.params['sort'] ?? '');
-  const direction = String(
-    context.params['sortDirection'] ?? context.params['direction'] ?? 'Ascending'
-  );
+  const rawSortBy =
+    context.params['SortBy'] ??
+    context.params['sortBy'] ??
+    context.params['sort'] ??
+    '';
+  const sortBy = String(rawSortBy).trim();
+  const rawDirection =
+    context.params['SortDirection'] ??
+    context.params['sortDirection'] ??
+    context.params['direction'] ??
+    'Ascending';
+  const direction = String(rawDirection).trim();
 
   const filtered = search ? rows.filter((row) => matchesSearch(row, search)) : rows;
   const sorted = sortBy ? sortRows(filtered, sortBy, direction) : filtered;
@@ -305,10 +313,11 @@ export function serializeMaterialServiceWarning(
   return {
     id: warning.id,
     idMaterialService: warning.idMaterialService,
-    description: warning.description,
+    alertTypeDescription: warning.alertTypeDescription,
     active: warning.active,
     startDate: warning.startDate ?? null,
     endDate: warning.endDate ?? null,
+    alerts: warning.alerts,
   };
 }
 

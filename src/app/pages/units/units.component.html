@@ -101,7 +101,7 @@
 
           <p-button pTooltip="Edit Process" tooltipPosition="bottom" tooltipStyleClass="custom-tooltip" text="true"
             styleClass="custom-tablebutton" (click)="openViewEditUnit('editProcess', unit)"
-            [disabled]="!userPermissionService.hasPermission('Units', 'Edit') || unit.blockActions">
+            [disabled]="!userPermissionService.hasPermission('Units', 'Edit') || unit.blockActions || true">
             <app-icon-process size="26" color="#001E39" />
           </p-button>
         </td>

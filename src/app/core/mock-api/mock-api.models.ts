@@ -107,12 +107,13 @@ export interface MockMaterialServiceLink {
 export interface MockMaterialServiceWarning {
   id: number;
   idMaterialService: number;
-  description: string;
+  alertTypeDescription: string;
   active: boolean;
   startDate?: string | null;
   endDate?: string | null;
   createdAt?: string;
   updatedAt?: string;
+  alerts: string[];
 }
 
 export interface MockProcess {

@@ -1,4 +1,4 @@
-﻿import { Component, ViewChild } from '@angular/core';
+﻿import { Component, ViewChild, Type } from '@angular/core';
 import { MaterialServiceLinkService } from '../../../../services/material-service-link.service';
 import { Table, TableModule } from 'primeng/table';
 import { CardModule } from 'primeng/card';
@@ -89,7 +89,6 @@ export class MaterialServiceUnitComponent {
     { label: 40, value: 40 },
     { label: 50, value: 50 },
   ];
-  inProgressOnLazyLoadLinksTable = false;
   idUnitCurrent: number | null = null;
 
   formWarning!: FormGroup;
@@ -172,12 +171,10 @@ export class MaterialServiceUnitComponent {
     this.getLinks();
   }
 
-  getLinks(event?: any, local?: string) {
-    if (this.loadingMaterialServiceLinks || this.inProgressOnLazyLoadLinksTable)
-      return;
+  getLinks(event?: any) {
+    if (this.loadingMaterialServiceLinks) return;
 
     this.loadingMaterialServiceLinks = true;
-    this.inProgressOnLazyLoadLinksTable = local == 'onLazyLoad';
 
     const payload: MaterialServiceUnit = {
       skip: 0,
@@ -254,17 +251,9 @@ export class MaterialServiceUnitComponent {
           this.totalItemsMaterialServiceLinksTable,
         );
         this.loadingMaterialServiceLinks = false;
-
-        setTimeout(() => {
-          this.inProgressOnLazyLoadLinksTable = false;
-        }, 100);
       },
       error: (response) => {
         this.loadingMaterialServiceLinks = false;
-
-        setTimeout(() => {
-          this.inProgressOnLazyLoadLinksTable = false;
-        }, 100);
       },
     });
 
@@ -272,11 +261,21 @@ export class MaterialServiceUnitComponent {
       event?.first || this.firstMaterialServiceLinksTable || 0;
   }
 
-  getAvisos() {
+  getWarnings() {
     this.serviceWarning
       .getAllByIdUnit(this.materialServiceId, this.idUnitCurrent)
       .subscribe((response) => {
         this.warnings = response;
+
+        if (!this.warnings?.length) {
+          this.messageService.add({
+            summary: 'Warning',
+            severity: 'warn',
+            detail: 'There are no warnings.',
+          })
+          return;
+        }
+        this.isVisibleModalViewWarnings = true;
       });
   }
 
@@ -353,8 +352,8 @@ export class MaterialServiceUnitComponent {
       .getMaterialsByUnit(payload, this.idUnitCurrent)
       .subscribe({
         next: (response) => {
-          this.materials = response;
-          // this.totalItemsModalLink = response.totalElements;
+          this.materials = response.data;
+          this.totalItemsModalLink = response.totalElements;
           this.firstModalLink = event?.first || 0;
           this.lastModalLink = Math.min(
             this.firstModalLink + this.rowsModalLink,
@@ -372,9 +371,8 @@ export class MaterialServiceUnitComponent {
   }
 
   openModalView(value: any) {
-    this.isVisibleModalViewWarnings = true;
     this.materialServiceId = value.materialServiceId;
-    this.getAvisos();
+    this.getWarnings();
   }
 
   openModalLinkMaterialService() {
@@ -424,7 +422,7 @@ export class MaterialServiceUnitComponent {
           detail:
             'It is mandatory to select at least one Material or Service to perform the link with the Unit.',
         });
-        this.closeConfirmSaveLink();
+        this.isVisibleSaveConfirm = false;
         return;
       }
     }
@@ -464,34 +462,37 @@ export class MaterialServiceUnitComponent {
   }
 
   unlink() {
-    this.service.unlink(this.selectedMaterial.id).subscribe({
-      next: (response) => {
-        this.messageService.add({
-          severity: 'success',
-          summary: 'Success',
-          detail: 'Operation completed successfully',
-        });
-        this.getLinks();
-      },
-      error: (error) => {
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Error',
-          detail: error?.error?.errors
-            ? error?.error?.errors[0]
-            : 'Error performing operation',
-        });
-        return;
-      },
-    });
+    this.service
+      .unlink(this.idUnitCurrent!, this.selectedMaterial.idMaterialServiceLink)
+      .subscribe({
+        next: (response) => {
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Success',
+            detail: 'Operation completed successfully',
+          });
+          this.getLinks();
+          this.search();
+        },
+        error: (error) => {
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail: error?.error?.errors
+              ? error?.error?.errors[0]
+              : 'Error performing operation',
+          });
+          return;
+        },
+      });
     this.closeConfirmUnlink();
   }
 
-  isWarningValid(warning: any): boolean {
+  isWarningValid(warning: AlertType): boolean {
     return (
-      Array.isArray(warning.warnings) &&
-      warning.warnings.length > 0 &&
-      warning.warnings.some((msg: null) => msg != null)
+      Array.isArray(warning.alerts) &&
+      warning.alerts.length > 0 &&
+      warning.alerts.some((msg: string) => msg != null)
     );
   }
 
@@ -504,8 +505,9 @@ export class MaterialServiceUnitComponent {
       return false;
 
     return (
-      this.currentUser.monthlyRequestAccountantUnitIds?.includes(this.idUnitCurrent) ??
-      false
+      this.currentUser.monthlyRequestAccountantUnitIds?.includes(
+        this.idUnitCurrent,
+      ) ?? false
     );
   }
 }

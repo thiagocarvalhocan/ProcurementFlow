@@ -511,7 +511,6 @@ export class ProcessComponent {
 
     this.activatedRoute.data.subscribe((data) => {
       this.currentUnit = data['unit'];
-      console.log(this.currentUnit);
       this.idUnitCurrent = this.currentUnit.id;
       this.getProcessDropDown();
     });

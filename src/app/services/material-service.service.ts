@@ -31,7 +31,7 @@ export class MaterialServiceService {
   }
 
   getMaterialsByUnit(payload: MaterialSearch, idUnit: number | null) {
-    return this.http.get<MaterialServiceResponse[]>(
+    return this.http.get<Page<MaterialServiceResponse>>(
       this.uri.concat(
         `/to-link/${idUnit}?${HttpUtil.getQueryParams(payload)}`,
       ),
@@ -42,7 +42,7 @@ export class MaterialServiceService {
     payload: MaterialByBudgetPayload,
     idBudget: number | null,
   ) {
-    return this.http.get<MaterialServicesByBudgetResponse[]>(
+    return this.http.get<Page<MaterialServicesByBudgetResponse>>(
       this.uri.concat(
         `/to-link/budget/${idBudget}?${HttpUtil.getQueryParams(
           payload,

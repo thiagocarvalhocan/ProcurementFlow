@@ -183,7 +183,7 @@ export class UnitsComponent {
 
     this.unitService.getAllPaged(payload).subscribe({
       next: (response) => {
-        this.units = response.data;console.log(this.units)
+        this.units = response.data;
 
         this.totalItems = response.totalElements;
         this.first = event?.first || 0;
