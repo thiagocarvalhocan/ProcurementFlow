@@ -608,7 +608,7 @@ object {
   font-style: normal;
   font-size: 1rem;
   line-height: 1.171875rem;
-  color: #667780;
+  color: #00bdda;
 }
 
 .font-dialog-sub{
@@ -1243,14 +1243,6 @@ app-icon-expand svg {
 
 app-icon-expand.rotate-180 svg {
   transform: rotate(180deg);
-}
-
-app-icon-settings svg {
-  vertical-align: top !important;
-}
-
-app-icon-add-unit svg {
-  vertical-align: top !important;
 }
 
 @media (min-width: 992px) {
