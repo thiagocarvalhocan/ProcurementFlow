@@ -87,7 +87,7 @@
               !userPermissionService.hasPermission(
                 'LinkUsersUnit',
                 'Edit'
-              )
+              ) || true
             ">
             <i [class]="user.status ? 'pi pi-ban' : 'pi pi-check-circle'"
               [style]="user.status ? 'color: #bd2130' : 'color: #12684C'" style="padding-top: 4px; font-size: 20px"></i>
