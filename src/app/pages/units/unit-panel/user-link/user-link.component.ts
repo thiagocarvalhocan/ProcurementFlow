@@ -98,7 +98,7 @@ export class UserLinkComponent {
     { title: 'Employee Number', key: 'employeeNumber' },
     { title: 'Name', key: 'name' },
     { title: 'Profile', key: 'descriptionProfile' },
-    { title: 'Status ', key: 'descriptionStatus' },
+    { title: 'Status ', key: 'status' },
   ];
 
   //Modal history
