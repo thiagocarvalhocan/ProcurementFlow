@@ -4,7 +4,7 @@ export interface UserResponse {
   id: number;
   name: string;
   email: string;
-  employeeId: string;
+  employeeNumber: string;
   unitId: number;
   regionOfficeName: string;
   unitName: string;

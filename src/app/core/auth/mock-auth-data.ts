@@ -66,6 +66,12 @@ const administratorFeatures: UserFeature[] = [
     code: FeatureCode.Processes,
     actions: fullAccessActions(),
   },
+  {
+    id: 8,
+    name: 'User Association',
+    code: FeatureCode.LinkUsersUnit,
+    actions: fullAccessActions(),
+  },
 ];
 
 const viewerFeatures: UserFeature[] = [
@@ -81,7 +87,7 @@ const administratorUser: AuthenticatedUser = {
   id: 1,
   name: 'Alice Administrator',
   email: 'admin@procurementflow.demo',
-  employeeId: '334444',
+  employeeNumber: '334444',
   regionOfficeId: 2,
   regionOfficeName: '02nd Regional Office',
   unitId: 1003072,
@@ -96,7 +102,7 @@ const viewerUser: AuthenticatedUser = {
   id: 2,
   name: 'Victor Viewer',
   email: 'viewer@procurementflow.demo',
-  employeeId: '334445',
+  employeeNumber: '334445',
   regionOfficeId: 2,
   regionOfficeName: '02nd Regional Office',
   unitId: 1003072,

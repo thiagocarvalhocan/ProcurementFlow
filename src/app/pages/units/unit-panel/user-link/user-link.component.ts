@@ -93,10 +93,10 @@ export class UserLinkComponent {
   showInactive: boolean = false;
 
   headersTableLinkedUsers = [
-    { title: 'Matrícula', key: 'registration' },
+    { title: 'Employee Number', key: 'employeeNumber' },
     { title: 'Name', key: 'name' },
     { title: 'Profile', key: 'descriptionProfile' },
-    { title: 'Situação ', key: 'descriptionStatus' },
+    { title: 'Status ', key: 'descriptionStatus' },
   ];
 
   //Modal history
@@ -134,7 +134,8 @@ export class UserLinkComponent {
     private activatedRoute: ActivatedRoute,
     private datePipe: DatePipe,
   ) {
-    const idUnit = this.activatedRoute.snapshot.data['idUnit'];
+    const unidade = this.activatedRoute.snapshot.data['unidade'] as { id: number };
+    const idUnit = unidade?.id;
     const url = this.router.url;
     this.mode = url.includes('view')
       ? 'view'
@@ -167,10 +168,9 @@ export class UserLinkComponent {
         this.users.push({
           id: null,
           name: 'Awaiting New Owner',
-          registration: '',
+          employeeNumber: '',
           userOwnerUnit: undefined,
         });
-
         const userOwner = this.users?.find(
           (user) => user.userOwnerUnit === true,
         );
@@ -191,7 +191,7 @@ export class UserLinkComponent {
 
         this.users = response.map((u: OwnerSelectResponse) => ({
           id: u.id,
-          label: `${u.registration ?? ''} - ${u.name ?? ''}`,
+          label: `${u.employeeNumber ?? ''} - ${u.name ?? ''}`,
         }));
       },
       error: (error) => {
@@ -525,6 +525,7 @@ export class UserLinkComponent {
     this.modalMode = 'link';
     this.isVisibleConfirmChangeOwner = true;
     this.idSelectedUserOwner = id;
+    this.formChangeOwner.patchValue({ id });
   }
 
   onChangeInactive() {

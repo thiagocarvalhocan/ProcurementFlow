@@ -1,6 +1,6 @@
 export interface OwnerSelectResponse {
   id?: number | null;
   name?: string;
-  registration?: string;
+  employeeNumber?: string;
   userOwnerUnit?: boolean;
 }

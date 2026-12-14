@@ -134,7 +134,7 @@ export class UserComponent implements OnInit {
   directoryUserSuggestions: any[] = [];
   entityEvents: Event[] = [];
   userTableHeaders = [
-    { title: 'Employee ID', key: 'employeeId' },
+    { title: 'Employee ID', key: 'employeeNumber' },
     { title: 'Name', key: 'name' },
     { title: 'Job title', key: 'jobTitle' },
     { title: 'E-mail', key: 'email' },
@@ -477,7 +477,7 @@ export class UserComponent implements OnInit {
     this.selectedUser = {};
 
     this.selectedUser.id = selectedDirectoryUser.id;
-    this.selectedUser.employeeId = selectedDirectoryUser.employeeId;
+    this.selectedUser.employeeNumber = selectedDirectoryUser.employeeNumber;
     this.selectedUser.name = selectedDirectoryUser.name;
     this.selectedUser.jobTitle = selectedDirectoryUser?.jobTitle;
     this.selectedUser.email = selectedDirectoryUser?.email;

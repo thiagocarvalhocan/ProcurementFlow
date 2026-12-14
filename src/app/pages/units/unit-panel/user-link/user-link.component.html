@@ -73,8 +73,8 @@
     </ng-template>
     <ng-template pTemplate="body" let-user>
       <tr>
-        <td>{{ user.registration }}</td>
-        <td>{{ user.name }}</td>
+        <td>{{ user.employeeNumber }}</td>
+        <td>{{ user.name }}@if(user.userOwnerUnit){<b> - Owner</b>}</td>
         <td>{{ user.descriptionProfile }}</td>
         <td>
           <span class="p-column-title"></span>

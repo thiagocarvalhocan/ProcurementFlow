@@ -200,7 +200,7 @@ export class ProcessComponent {
           .map((accountant) => ({
             id: accountant.id,
             label: `${
-              accountant.employeeId != null ? String(accountant.employeeId) : ''
+              accountant.employeeNumber != null ? String(accountant.employeeNumber) : ''
             } - ${accountant.name ?? ''}`,
           }));
         setTimeout(() => {
@@ -397,7 +397,7 @@ export class ProcessComponent {
         this.userService
           .getById(monthRequest.accountantUserId)
           .subscribe((response) => {
-            const accountantRegistration = response.registration;
+            const accountantRegistration = response.employeeNumber;
             this.formMonthRequestAdvance
               .get('userAccountantId')
               ?.setValue(

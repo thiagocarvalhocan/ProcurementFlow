@@ -52,6 +52,7 @@ export const MOCK_FEATURE_CATALOG: UserFeature[] = [
   { id: 5, name: 'Request Message', code: FeatureCode.RequestMessage, actions: buildActions(ALL_ACTIONS) },
   { id: 6, name: 'Material & Service Association', code: FeatureCode.MaterialsServicesUnits, actions: buildActions(ALL_ACTIONS) },
   { id: 7, name: 'Processes', code: FeatureCode.Processes, actions: buildActions(ALL_ACTIONS) },
+  { id: 8, name: 'User Association', code: FeatureCode.LinkUsersUnit, actions: buildActions(ALL_ACTIONS) },
 ];
 
 type FeatureGrant = { featureId: number; actions: string[] };
@@ -460,6 +461,7 @@ const SEED_PROFILES: MockProfile[] = [
       { featureId: 4, actions: ALL_ACTIONS },
       { featureId: 5, actions: ALL_ACTIONS },
       { featureId: 6, actions: ALL_ACTIONS },
+      { featureId: 8, actions: ALL_ACTIONS },
     ]), createdAt: '2024-01-10T09:00:00Z', updatedAt: '2024-05-02T14:30:00Z' },
   { id: 2, name: 'Procurement Manager', description: 'Manages users and reviews advance requests', accessDeniedEmail: 'support@procurementflow.demo', allowEditing: true, features: grantFeatures([
       { featureId: 1, actions: ALL_ACTIONS },
@@ -488,7 +490,7 @@ const authUsers: MockUser[] = MOCK_ACCOUNTS.map((account, index) => ({
   id: account.user.id,
   name: account.user.name,
   email: account.user.email,
-  employeeId: account.user.employeeId ?? String(334444 + index),
+  employeeNumber: account.user.employeeNumber ?? String(334444 + index),
   jobTitle:
     account.label === 'Administrator' ? 'System Administrator' : 'Business Analyst',
   phone: `(11) 4000-000${index + 1}`,
@@ -514,7 +516,7 @@ const generatedUsers: MockUser[] = FIRST_NAMES.map((firstName, index) => {
     id: index + 100,
     name: `${firstName} ${lastName}`,
     email: `${firstName.toLowerCase()}.${lastName.toLowerCase()}@procurementflow.demo`,
-    employeeId: String(400000 + index * 7),
+    employeeNumber: String(400000 + index * 7),
     jobTitle: JOB_TITLES[index % JOB_TITLES.length],
     phone: `(1${index % 9}) 9${String(1000 + index).padStart(4, '0')}-00${index % 10}`,
     isActive: index % 7 !== 3,
@@ -529,6 +531,15 @@ const generatedUsers: MockUser[] = FIRST_NAMES.map((firstName, index) => {
 
 /** Mutable in-memory collection used by the mock API handlers. */
 const SEED_USERS: MockUser[] = [...authUsers, ...generatedUsers];
+
+const unitIds = [...new Set(SEED_USERS.map((u) => u.unitId))];
+unitIds.forEach((unitId) => {
+  const firstUser = SEED_USERS.find((u) => u.unitId === unitId);
+  if (firstUser) {
+    firstUser.userOwnerUnit = true;
+  }
+});
+
 export let MOCK_USERS: MockUser[] = loadPersisted('users_v1', SEED_USERS);
 
 const SEED_EVENTS: MockEntityEvent[] = [

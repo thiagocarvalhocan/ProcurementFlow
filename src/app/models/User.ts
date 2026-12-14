@@ -1,7 +1,7 @@
 export interface User {
   id: number;
   azureAdId: string;
-  employeeId: string;
+  employeeNumber: string;
   name: string;
   jobTitle: string;
   email: string;

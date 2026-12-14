@@ -27,9 +27,9 @@ export class UserService {
     });
   }
 
-  getDirectoryUsers(employeeIdNameEmail: string) {
+  getDirectoryUsers(employeeNumberNameEmail: string) {
     return this.http.get<any>(
-      this.uri.concat(`/directory-users/${employeeIdNameEmail}`)
+      this.uri.concat(`/directory-users/${employeeNumberNameEmail}`)
     );
   }
 

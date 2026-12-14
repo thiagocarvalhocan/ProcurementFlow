@@ -24,13 +24,14 @@ export interface MockUser {
   id: number;
   name: string;
   email: string;
-  employeeId: string;
+  employeeNumber: string;
   jobTitle: string;
   phone: string;
   isActive: boolean;
   unitId: number;
   unitName: string;
   profiles: MockProfileSummary[];
+  userOwnerUnit?: boolean;
   createdAt: string;
   updatedAt: string;
 }

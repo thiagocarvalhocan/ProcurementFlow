@@ -302,7 +302,7 @@ function searchDirectory(term: string | undefined): MockRow[] {
   if (!needle) return [];
 
   return MOCK_USERS.filter((user) =>
-    [user.name, user.email, user.employeeId]
+    [user.name, user.email, user.employeeNumber]
       .join(' ')
       .toLowerCase()
       .includes(needle),
@@ -315,7 +315,7 @@ function excelResponse(): HttpResponse<unknown> {
   const header = 'Employee ID,Name,Job title,E-mail,Unit,Status';
   const rows = MOCK_USERS.map(
     (user) =>
-      `${user.employeeId},${user.name},${user.jobTitle},${user.email},${user.unitName},${user.isActive ? 'Active' : 'Inactive'}`,
+      `${user.employeeNumber},${user.name},${user.jobTitle},${user.email},${user.unitName},${user.isActive ? 'Active' : 'Inactive'}`,
   );
 
   return new HttpResponse({
@@ -385,8 +385,8 @@ function createUser(body: unknown): MockUser {
     id: nextMockId(MOCK_USERS),
     name: String(pick(body, ['name']) ?? 'New team member'),
     email: String(pick(body, ['email']) ?? ''),
-    employeeId: String(
-      pick(body, ['employeeId']) ?? nextMockId(MOCK_USERS) + 399999,
+    employeeNumber: String(
+      pick(body, ['employeeNumber']) ?? nextMockId(MOCK_USERS) + 399999,
     ),
     jobTitle: String(pick(body, ['jobTitle']) ?? 'Procurement Analyst'),
     phone: String(pick(body, ['phone']) ?? ''),
@@ -421,7 +421,7 @@ function updateUser(
 
   target.name = String(pick(body, ['name']) ?? target.name);
   target.email = String(pick(body, ['email']) ?? target.email);
-  target.employeeId = String(pick(body, ['employeeId']) ?? target.employeeId);
+  target.employeeNumber = String(pick(body, ['employeeNumber']) ?? target.employeeNumber);
   target.jobTitle = String(pick(body, ['jobTitle']) ?? target.jobTitle);
   target.phone = String(pick(body, ['phone']) ?? target.phone);
   target.isActive = active === undefined ? target.isActive : Boolean(active);
@@ -710,8 +710,8 @@ function handleUnits(
     ).map((user) => ({
       id: user.id,
       name: user.name,
-      registration: user.employeeId,
-      userOwnerUnit: user.unitId === unitIndex && user.employeeId === '334444',
+      employeeNumber: user.employeeNumber,
+      userOwnerUnit: user.userOwnerUnit === true,
       descriptionProfile: user.profiles?.[0]?.name ?? '',
       status: user.isActive,
     }));
@@ -738,8 +738,8 @@ function handleUnits(
     ).map((user) => ({
       id: user.id,
       name: user.name,
-      registration: user.employeeId,
-      userOwnerUnit: user.unitId === unitIndex && user.employeeId === '334444',
+      employeeNumber: user.employeeNumber,
+      userOwnerUnit: user.userOwnerUnit === true,
       descriptionProfile: user.profiles?.[0]?.name ?? '',
       status: user.isActive,
     }));
@@ -761,32 +761,35 @@ function handleUnits(
       return failure(404, 'Unit ' + unitIndex + ' was not found');
     }
 
-    const history = [
-      {
-        idOwnership: 1,
+    const historyEvents = MOCK_EVENTS.filter(
+      (e) => e.entityName === 'User' && e.entityId !== undefined
+    );
+
+    const history = historyEvents.map((event, index) => {
+      const user = MOCK_USERS.find((u) => u.id === event.entityId);
+      const date = new Date(event.date);
+      return {
+        idOwnership: event.id,
         unitId: unitIndex,
         unitName: unit.sofUnitDescription,
-        ownerName: 'Alice Administrator',
-        ownerEmployeeId: '334444',
-        ownerRegistration: '334444',
-        action: 'Owner changed',
-        dateHourAction: '10/11/2026 10:00:00',
-        occurrence: 'Owner changed to Alice Administrator',
-        monthReference: 'November 2026',
-      },
-      {
-        idOwnership: 2,
-        unitId: unitIndex,
-        unitName: unit.sofUnitDescription,
-        ownerName: 'System',
-        ownerEmployeeId: null,
-        ownerRegistration: null,
-        action: 'Record created',
-        dateHourAction: '01/15/2024 08:00:00',
-        occurrence: 'Unit created',
-        monthReference: 'January 2024',
-      },
-    ];
+        ownerName: event.userName ?? 'System',
+        ownerEmployeeId: user?.employeeNumber ?? null,
+        ownerRegistration: user?.employeeNumber ?? null,
+        action: event.action,
+        dateHourAction: date.toLocaleString('pt-BR', {
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+        }),
+        occurrence: event.action,
+        monthReference: date.toLocaleString('pt-BR', {
+          month: 'long',
+          year: 'numeric',
+        }),
+      };
+    });
 
     const paginated = paginate(history, context);
     return ok(paginated);
@@ -927,13 +930,51 @@ function handleUnits(
     }
 
     const payload = context.body as { idUserOwner?: number };
+    const newOwnerId = payload?.idUserOwner;
+
+    const previousOwner = MOCK_USERS.find(
+      (u) => u.unitId === unitIndex && u.userOwnerUnit === true
+    );
+    if (previousOwner) {
+      previousOwner.userOwnerUnit = false;
+      previousOwner.updatedAt = nowIso();
+    }
+
+    if (newOwnerId !== undefined && newOwnerId !== null) {
+      const newOwner = MOCK_USERS.find(
+        (u) => u.id === newOwnerId && u.unitId === unitIndex
+      );
+      if (newOwner) {
+        newOwner.userOwnerUnit = true;
+        newOwner.updatedAt = nowIso();
+      }
+    }
+
+    persist('users_v1', MOCK_USERS);
 
     unit.updatedAt = nowIso();
     persist('units_v1', MOCK_UNITS);
 
+    const currentUser = context.currentUser
+      ? context.currentUser.name
+      : 'System';
+    const newOwnerName =
+      MOCK_USERS.find((u) => u.id === newOwnerId)?.name ?? 'System';
+    const previousOwnerName = previousOwner?.name ?? 'System';
+
+    MOCK_EVENTS.unshift({
+      id: nextMockId(MOCK_EVENTS),
+      entityName: 'User',
+      entityId: newOwnerId ?? 0,
+      action: `Owner changed from ${previousOwnerName} to ${newOwnerName}`,
+      userName: currentUser,
+      date: nowIso(),
+    });
+    persist('events_v1', MOCK_EVENTS);
+
     return ok({
       unitId: unit.id,
-      ownerId: payload?.idUserOwner ?? null,
+      ownerId: newOwnerId ?? null,
       changed: true,
     });
   }

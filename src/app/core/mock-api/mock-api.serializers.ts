@@ -146,7 +146,7 @@ export function serializeUser(user: MockUser): MockRow {
   return {
     ...user,
     azureAdId: `00000000-0000-0000-0000-${String(user.id).padStart(12, '0')}`,
-    employeeId: user.employeeId,
+    employeeNumber: user.employeeNumber,
     name: user.name,
     jobTitle: user.jobTitle,
     assignment: user.unitName,

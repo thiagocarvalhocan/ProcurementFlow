@@ -56,7 +56,7 @@
     </ng-template>
     <ng-template pTemplate="body" let-user>
       <tr>
-        <td>{{ user.employeeId }}</td>
+        <td>{{ user.employeeNumber }}</td>
         <td>{{ user.name }}</td>
         <td>{{ user.jobTitle }}</td>
         <td>{{ user.email }}</td>
@@ -156,7 +156,7 @@
       <div class="grid grid-cols-2 sm:flex sm:flex-row gap-8 justify-between mb-4 ml-2">
         <div>
           <div class="subtitle2-modal">Employee ID</div>
-          <span class="ml-1"> {{ selectedUser.employeeId ?? "-" }} </span>
+          <span class="ml-1"> {{ selectedUser.employeeNumber ?? "-" }} </span>
         </div>
         <div>
           <div class="subtitle2-modal">Full name</div>
@@ -346,7 +346,7 @@
       <div class="col-span-3 text-slate-500">
         <div class="font-black">Employee ID</div>
         <div>
-          {{ selectedUser?.employeeId ?? "-" }}
+          {{ selectedUser?.employeeNumber ?? "-" }}
         </div>
       </div>
       <div class="col-span-5 text-slate-500">
