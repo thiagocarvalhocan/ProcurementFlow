@@ -86,11 +86,15 @@
             [disabled]="!userPermissionService.hasPermission('Units', 'View')">
             <app-icon-view size="24" />
           </p-button>
-
           <p-button pTooltip="Edit Unit" tooltipPosition="bottom" tooltipStyleClass="custom-tooltip" text="true"
             styleClass="custom-tablebutton" (click)="openViewEditUnit('edit', unit)"
             [disabled]="!userPermissionService.hasPermission('Units', 'Edit') || unit.blockActions">
-            <app-icon-unit size="24" color="#004999" />
+            <app-icon-unit size="24" color="#03a0b8" />
+          </p-button>
+          <p-button pTooltip="Edit User Association" tooltipPosition="bottom" tooltipStyleClass="custom-tooltip" text="true"
+            styleClass="custom-tablebutton" (click)="openViewEditUnit('editUserAssociation', unit)"
+            [disabled]="!userPermissionService.hasPermission('Units', 'Edit') || unit.blockActions">
+            <app-icon-user-link size="24" color="#03a0b8" />
           </p-button>
           <p-button pTooltip="Edit Relação de Materials e Serviços" tooltipPosition="bottom"
             tooltipStyleClass="custom-tooltip min-w-[255px]" text="true" styleClass="custom-tablebutton"
@@ -98,7 +102,6 @@
             [disabled]="!userPermissionService.hasPermission('Units', 'Edit') || unit.blockActions">
             <app-icon-materials-services size="30" color="#6F42C1" />
           </p-button>
-
           <p-button pTooltip="Edit Process" tooltipPosition="bottom" tooltipStyleClass="custom-tooltip" text="true"
             styleClass="custom-tablebutton" (click)="openViewEditUnit('editProcess', unit)"
             [disabled]="!userPermissionService.hasPermission('Units', 'Edit') || unit.blockActions || true">

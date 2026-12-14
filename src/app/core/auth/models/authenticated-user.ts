@@ -4,7 +4,7 @@ export interface AuthenticatedUser {
   id: number;
   name: string;
   email: string;
-  employeeId: string;
+  employeeNumber: string;
   regionOfficeId: number;
   regionOfficeName: string;
   unitId: number;

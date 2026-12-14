@@ -1,6 +1,6 @@
 export interface UserUnitResponse {
   id: number;
-  employeeId: string;
+  employeeNumber: string;
   name: string;
   profileName: string;
   isActive: boolean;

@@ -22,6 +22,7 @@ import { IconMaterialsServicesComponent } from '../../components/icons/icon-mate
 import { IconProcessComponent } from '../../components/icons/icon-process/icon-process.component';
 import { IconSearchNormalComponent } from '../../components/icons/icon-search-normal/icon-search-normal.component';
 import { IconUnitComponent } from '../../components/icons/icon-unit/icon-unit.component';
+import { IconUserLinkComponent } from '../../components/icons/icon-user-link/icon-user-link.component';
 import { IconViewComponent } from '../../components/icons/icon-view/icon-view.component';
 import { UnitResponse } from '../../models/response/UnitResponse';
 import { ProcessNumberPipe } from '../../pipes/process-number.pipe';
@@ -52,6 +53,7 @@ import { ToastModule } from 'primeng/toast';
     IconSearchNormalComponent,
     IconViewComponent,
     IconUnitComponent,
+    IconUserLinkComponent,
     IconProcessComponent,
     IconMaterialsServicesComponent,
     TooltipModule,
@@ -230,6 +232,11 @@ export class UnitsComponent {
       case 'editMaterialsServicesUnit':
         this.router.navigate(['/administration/units', unit.id, 'edit'], {
           queryParams: { activeIndex: 2 },
+        });
+        break;
+      case 'editUserAssociation':
+        this.router.navigate(['/administration/units', unit.id, 'edit'], {
+          queryParams: { activeIndex: 1 },
         });
         break;
     }

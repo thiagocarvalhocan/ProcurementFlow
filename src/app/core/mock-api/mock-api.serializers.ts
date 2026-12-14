@@ -14,7 +14,6 @@ import {
   MockUser,
 } from './mock-api.models';
 
-
 export type MockRow = Record<string, any>;
 
 export const DEFAULT_PAGE_SIZE = 10;
@@ -29,14 +28,17 @@ export function created(body: unknown): HttpResponse<unknown> {
 
 export function failure(
   status: number,
-  message: string
+  message: string,
 ): HttpResponse<unknown> {
   return new HttpResponse({ status, body: { message } });
 }
 
 export function toNumber(value: unknown): number | undefined {
   const parsed = Number(value);
-  return value === null || value === undefined || value === '' || Number.isNaN(parsed)
+  return value === null ||
+    value === undefined ||
+    value === '' ||
+    Number.isNaN(parsed)
     ? undefined
     : parsed;
 }
@@ -57,7 +59,11 @@ function matchesSearch(row: MockRow, term: string): boolean {
   return JSON.stringify(row).toLowerCase().includes(term);
 }
 
-function sortRows(rows: MockRow[], field: string, direction: string): MockRow[] {
+function sortRows(
+  rows: MockRow[],
+  field: string,
+  direction: string,
+): MockRow[] {
   const factor = /^desc/i.test(direction) ? -1 : 1;
 
   return [...rows].sort((leftRow, rightRow) => {
@@ -76,20 +82,19 @@ function sortRows(rows: MockRow[], field: string, direction: string): MockRow[] 
   });
 }
 
-
 /**
  * Applies search, sorting and paging exactly like a REST backend would and
  * answers with both English and legacy pagination names.
  */
 export function paginate(
   rows: MockRow[],
-  context: MockRequestContext
+  context: MockRequestContext,
 ): MockPaginatedResult<MockRow> {
   const search = String(
     context.params['searchString'] ??
       context.params['search'] ??
       context.params['q'] ??
-      ''
+      '',
   )
     .trim()
     .toLowerCase();
@@ -101,9 +106,7 @@ export function paginate(
 
   const page = toNumber(context.params['page']);
   const skip =
-    page !== undefined
-      ? page * take
-      : toNumber(context.params['skip']) ?? 0;
+    page !== undefined ? page * take : (toNumber(context.params['skip']) ?? 0);
 
   const rawSortBy =
     context.params['SortBy'] ??
@@ -118,7 +121,9 @@ export function paginate(
     'Ascending';
   const direction = String(rawDirection).trim();
 
-  const filtered = search ? rows.filter((row) => matchesSearch(row, search)) : rows;
+  const filtered = search
+    ? rows.filter((row) => matchesSearch(row, search))
+    : rows;
   const sorted = sortBy ? sortRows(filtered, sortBy, direction) : filtered;
   const data = sorted.slice(skip, skip + take);
   const totalElements = sorted.length;
@@ -146,7 +151,7 @@ export function serializeUser(user: MockUser): MockRow {
   return {
     ...user,
     azureAdId: `00000000-0000-0000-0000-${String(user.id).padStart(12, '0')}`,
-    employeeId: user.employeeId,
+    employeeNumber: user.employeeNumber,
     name: user.name,
     jobTitle: user.jobTitle,
     assignment: user.unitName,
@@ -176,11 +181,13 @@ export function serializeProfile(profile: MockProfile): MockRow {
 }
 
 export function serializeProfileFeatures(profile: MockProfile): MockRow[] {
-  const storedFeatures = Array.isArray(profile.features) ? profile.features : [];
+  const storedFeatures = Array.isArray(profile.features)
+    ? profile.features
+    : [];
 
   return MOCK_FEATURE_CATALOG.map((catalogFeature) => {
     const storedFeature = storedFeatures.find(
-      (feature) => feature.id === catalogFeature.id
+      (feature) => feature.id === catalogFeature.id,
     );
     const featureIsActive = storedFeature?.isActive === true;
 
@@ -192,7 +199,7 @@ export function serializeProfileFeatures(profile: MockProfile): MockRow[] {
       isActive: featureIsActive,
       actions: catalogFeature.actions.map((action) => {
         const storedAction = storedFeature?.actions.find(
-          (featureAction) => featureAction.id === action.id
+          (featureAction) => featureAction.id === action.id,
         );
         const actionIsActive = storedAction?.isActive === true;
 
@@ -224,7 +231,6 @@ export function serializeFeatureForForm(profileFeatures: MockRow[]): MockRow[] {
     })),
   }));
 }
-
 
 export function serializeProcess(process: MockProcess): MockRow {
   return {
@@ -275,7 +281,7 @@ export function serializeMaterialService(
     descriptionGroup: service.descriptionGroup ?? null,
     descriptionTypeMaterial: service.descriptionTypeMaterial ?? null,
     descriptionSupply: service.descriptionSupply ?? null,
-    descriptionManegement: service.descriptionManegement ?? null,
+    descriptionManagement: service.descriptionManagement ?? null,
     descriptionRule: service.descriptionRule ?? null,
     codeSaab: service.codeSaab ?? null,
     warningGeneral: service.warningGeneral ?? null,
@@ -320,5 +326,3 @@ export function serializeMaterialServiceWarning(
     alerts: warning.alerts,
   };
 }
-
-

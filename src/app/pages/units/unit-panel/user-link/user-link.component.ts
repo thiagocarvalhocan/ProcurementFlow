@@ -1,3 +1,4 @@
+import { IconHistoryComponent } from './../../../../components/icons/icon-history/icon-history.component';
 import { Component, ViewChild } from '@angular/core';
 import { ToastModule } from 'primeng/toast';
 import { DropdownModule } from 'primeng/dropdown';
@@ -51,6 +52,7 @@ import { PaginatorComponent } from '../../../../shared/components/paginator/pagi
     IconViewComponent,
     IconCloseSquareComponent,
     PaginatorComponent,
+    IconHistoryComponent
   ],
   providers: [MessageService, DatePipe],
   templateUrl: './user-link.component.html',
@@ -93,10 +95,10 @@ export class UserLinkComponent {
   showInactive: boolean = false;
 
   headersTableLinkedUsers = [
-    { title: 'Matrícula', key: 'registration' },
+    { title: 'Employee Number', key: 'employeeNumber' },
     { title: 'Name', key: 'name' },
     { title: 'Profile', key: 'descriptionProfile' },
-    { title: 'Situação ', key: 'descriptionStatus' },
+    { title: 'Status ', key: 'status' },
   ];
 
   //Modal history
@@ -122,7 +124,7 @@ export class UserLinkComponent {
     { title: 'Occurrence', key: 'occurrence' },
     { title: 'Month Reference', key: 'monthReference' },
     { title: 'Date and Hour', key: 'dateHourAction' },
-    { title: 'Registration - Name Owner', key: 'registrationNewUserOwner' },
+    { title: 'Employee Number - Name Owner' },
   ];
 
   constructor(
@@ -134,7 +136,8 @@ export class UserLinkComponent {
     private activatedRoute: ActivatedRoute,
     private datePipe: DatePipe,
   ) {
-    const idUnit = this.activatedRoute.snapshot.data['idUnit'];
+    const unidade = this.activatedRoute.snapshot.data['unidade'] as { id: number };
+    const idUnit = unidade?.id;
     const url = this.router.url;
     this.mode = url.includes('view')
       ? 'view'
@@ -167,10 +170,9 @@ export class UserLinkComponent {
         this.users.push({
           id: null,
           name: 'Awaiting New Owner',
-          registration: '',
+          employeeNumber: '',
           userOwnerUnit: undefined,
         });
-
         const userOwner = this.users?.find(
           (user) => user.userOwnerUnit === true,
         );
@@ -191,7 +193,7 @@ export class UserLinkComponent {
 
         this.users = response.map((u: OwnerSelectResponse) => ({
           id: u.id,
-          label: `${u.registration ?? ''} - ${u.name ?? ''}`,
+          label: `${u.employeeNumber ?? ''} - ${u.name ?? ''}`,
         }));
       },
       error: (error) => {
@@ -221,7 +223,7 @@ export class UserLinkComponent {
       take: this.rows,
     };
 
-    if (!this.showInactive) {
+    if (this.showInactive) {
       payload.includeInactive = true;
     } else {
       delete payload.includeInactive;
@@ -399,13 +401,14 @@ export class UserLinkComponent {
           this.totalItemsHistory,
         );
         this.searchInProgress = false;
-
         this.historyPaginated = response.data.map((h) => ({
           ...h,
-          registrationName: `${h.registrationNewUserOwner ?? ''} - ${
-            h.nameNewUserOwner ?? ''
+          registrationName: `${h.ownerRegistration ?? ''} - ${
+            h.ownerName ?? ''
           }`,
         }));
+
+        this.isVisibleViewHistoryModal = true;
       },
       error: (error) => {
         this.searchInProgress = false;
@@ -503,7 +506,6 @@ export class UserLinkComponent {
   }
 
   openViewHistory() {
-    this.isVisibleViewHistoryModal = true;
     this.getHistoryPaginated();
   }
 
@@ -525,6 +527,7 @@ export class UserLinkComponent {
     this.modalMode = 'link';
     this.isVisibleConfirmChangeOwner = true;
     this.idSelectedUserOwner = id;
+    this.formChangeOwner.patchValue({ id });
   }
 
   onChangeInactive() {

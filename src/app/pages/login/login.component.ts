@@ -10,6 +10,7 @@ import {
   MOCK_DEFAULT_CREDENTIALS,
   MockAccount,
 } from '../../core/auth/mock-auth-data';
+import { finalize } from 'rxjs';
 
 @Component({
   selector: 'app-login',
@@ -66,12 +67,18 @@ export class LoginComponent {
     this.loginInProgress = true;
     this.errorMessage = '';
 
-    this.authService.login(this.loginForm.getRawValue()).subscribe({
+    this.authService
+    .login(this.loginForm.getRawValue())
+    .pipe(
+      finalize(() => {
+        this.loginInProgress = false;
+      })
+    )
+    .subscribe({
       next: () => this.authService.goToHome(),
       error: (error: unknown) => {
         this.errorMessage =
           error instanceof Error ? error.message : 'Login failed. Try again.';
-        this.loginInProgress = false;
       },
     });
   }

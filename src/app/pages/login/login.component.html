@@ -28,7 +28,7 @@
 
     <p class="font-description-300 text-[#B3261E]" *ngIf="errorMessage">{{ errorMessage }}</p>
 
-    <app-button-login (click)="onSubmit()"></app-button-login>
+    <app-button-login (click)="onSubmit()"   [loading]="loginInProgress"></app-button-login>
 
     <p class="font-description-300 text-[#8E8E8E]" *ngIf="loginInProgress">Signing in...</p>
 

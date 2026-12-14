@@ -54,7 +54,7 @@ export class FakeAuthApiService {
       sub: String(user.id),
       name: user.name,
       email: user.email,
-      employee_id: user.employeeId,
+      employee_id: user.employeeNumber,
       unit_id: user.unitId,
       exp: Math.floor(expiresAt / 1000),
     });
