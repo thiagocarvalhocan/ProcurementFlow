@@ -1,3 +1,4 @@
+import { IconHistoryComponent } from './../../../../components/icons/icon-history/icon-history.component';
 import { Component, ViewChild } from '@angular/core';
 import { ToastModule } from 'primeng/toast';
 import { DropdownModule } from 'primeng/dropdown';
@@ -51,6 +52,7 @@ import { PaginatorComponent } from '../../../../shared/components/paginator/pagi
     IconViewComponent,
     IconCloseSquareComponent,
     PaginatorComponent,
+    IconHistoryComponent
   ],
   providers: [MessageService, DatePipe],
   templateUrl: './user-link.component.html',
@@ -122,7 +124,7 @@ export class UserLinkComponent {
     { title: 'Occurrence', key: 'occurrence' },
     { title: 'Month Reference', key: 'monthReference' },
     { title: 'Date and Hour', key: 'dateHourAction' },
-    { title: 'Registration - Name Owner', key: 'registrationNewUserOwner' },
+    { title: 'Employee Number - Name Owner' },
   ];
 
   constructor(
@@ -221,7 +223,7 @@ export class UserLinkComponent {
       take: this.rows,
     };
 
-    if (!this.showInactive) {
+    if (this.showInactive) {
       payload.includeInactive = true;
     } else {
       delete payload.includeInactive;
@@ -399,13 +401,14 @@ export class UserLinkComponent {
           this.totalItemsHistory,
         );
         this.searchInProgress = false;
-
         this.historyPaginated = response.data.map((h) => ({
           ...h,
-          registrationName: `${h.registrationNewUserOwner ?? ''} - ${
-            h.nameNewUserOwner ?? ''
+          registrationName: `${h.ownerRegistration ?? ''} - ${
+            h.ownerName ?? ''
           }`,
         }));
+
+        this.isVisibleViewHistoryModal = true;
       },
       error: (error) => {
         this.searchInProgress = false;
@@ -503,7 +506,6 @@ export class UserLinkComponent {
   }
 
   openViewHistory() {
-    this.isVisibleViewHistoryModal = true;
     this.getHistoryPaginated();
   }
 

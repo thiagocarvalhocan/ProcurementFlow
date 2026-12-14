@@ -421,7 +421,9 @@ function updateUser(
 
   target.name = String(pick(body, ['name']) ?? target.name);
   target.email = String(pick(body, ['email']) ?? target.email);
-  target.employeeNumber = String(pick(body, ['employeeNumber']) ?? target.employeeNumber);
+  target.employeeNumber = String(
+    pick(body, ['employeeNumber']) ?? target.employeeNumber,
+  );
   target.jobTitle = String(pick(body, ['jobTitle']) ?? target.jobTitle);
   target.phone = String(pick(body, ['phone']) ?? target.phone);
   target.isActive = active === undefined ? target.isActive : Boolean(active);
@@ -706,7 +708,7 @@ function handleUnits(
     }
 
     const unitUsers = MOCK_USERS.filter(
-      (user) => user.unitId === unitIndex,
+      (user) => user.unitId === unitIndex && user.isActive === true,
     ).map((user) => ({
       id: user.id,
       name: user.name,
@@ -733,16 +735,24 @@ function handleUnits(
       return failure(404, 'Unit ' + unitIndex + ' was not found');
     }
 
-    const unitUsers = MOCK_USERS.filter(
+    const includeInactive = context.params['includeInactive'] === 'true';
+
+    let unitUsers = MOCK_USERS.filter(
       (user) => user.unitId === unitIndex,
-    ).map((user) => ({
+    );
+
+    if (!includeInactive) {
+      unitUsers = unitUsers.filter((user) => user.isActive === true);
+    }
+
+    unitUsers = unitUsers.map((user) => ({
       id: user.id,
       name: user.name,
       employeeNumber: user.employeeNumber,
       userOwnerUnit: user.userOwnerUnit === true,
       descriptionProfile: user.profiles?.[0]?.name ?? '',
       status: user.isActive,
-    }));
+    })) as any[];
 
     const paginated = paginate(unitUsers, context);
     return ok(paginated);
@@ -762,32 +772,22 @@ function handleUnits(
     }
 
     const historyEvents = MOCK_EVENTS.filter(
-      (e) => e.entityName === 'User' && e.entityId !== undefined
+      (e) => e.entityName === 'User' && e.entityId !== undefined,
     );
 
     const history = historyEvents.map((event, index) => {
       const user = MOCK_USERS.find((u) => u.id === event.entityId);
-      const date = new Date(event.date);
       return {
         idOwnership: event.id,
         unitId: unitIndex,
         unitName: unit.sofUnitDescription,
-        ownerName: event.userName ?? 'System',
+        ownerName: event.userName ?? null,
         ownerEmployeeId: user?.employeeNumber ?? null,
         ownerRegistration: user?.employeeNumber ?? null,
         action: event.action,
-        dateHourAction: date.toLocaleString('pt-BR', {
-          day: '2-digit',
-          month: '2-digit',
-          year: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
-        }),
+        dateHourAction: event.date,
         occurrence: event.action,
-        monthReference: date.toLocaleString('pt-BR', {
-          month: 'long',
-          year: 'numeric',
-        }),
+        monthReference: event.date,
       };
     });
 
@@ -933,7 +933,7 @@ function handleUnits(
     const newOwnerId = payload?.idUserOwner;
 
     const previousOwner = MOCK_USERS.find(
-      (u) => u.unitId === unitIndex && u.userOwnerUnit === true
+      (u) => u.unitId === unitIndex && u.userOwnerUnit === true,
     );
     if (previousOwner) {
       previousOwner.userOwnerUnit = false;
@@ -942,7 +942,7 @@ function handleUnits(
 
     if (newOwnerId !== undefined && newOwnerId !== null) {
       const newOwner = MOCK_USERS.find(
-        (u) => u.id === newOwnerId && u.unitId === unitIndex
+        (u) => u.id === newOwnerId && u.unitId === unitIndex,
       );
       if (newOwner) {
         newOwner.userOwnerUnit = true;
@@ -1754,7 +1754,7 @@ function handleMaterialServices(
       descriptionGroup: payload?.descriptionGroup ?? null,
       descriptionTypeMaterial: payload?.descriptionTypeMaterial ?? null,
       descriptionSupply: payload?.descriptionSupply ?? null,
-      descriptionManegement: payload?.descriptionManegement ?? null,
+      descriptionManagement: payload?.descriptionManagement ?? null,
       descriptionRule: payload?.descriptionRule ?? null,
       codeSaab: payload?.codeSaab ?? null,
       warningGeneral: payload?.warningGeneral ?? null,

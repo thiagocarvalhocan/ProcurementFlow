@@ -21,10 +21,10 @@
             </div>
             <div class="flex items-center mt-4">
               <p-button *ngIf="mode != 'view' && userPermissionService.hasPermission('LinkUsersUnit', 'View')"
-                [pTooltip]="'View History'" tooltipPosition="bottom" tooltipStyleClass="custom-tooltip"
+                [pTooltip]="'History'" tooltipPosition="bottom" tooltipStyleClass="custom-tooltip"
                 styleClass="custom-saveButton justify-end" (onClick)="openViewHistory()">
-                <app-icon-view color="white" />
-                View
+                <app-icon-history color="white" />
+                History
               </p-button>
             </div>
           </div>
@@ -192,8 +192,8 @@
       <ng-template pTemplate="body" let-history>
         <tr>
           <td>{{ history.occurrence }}</td>
-          <td>{{ history.monthReference }}</td>
-          <td>{{ history.dateHourAction | date: 'dd/MM/yyyy' }} @if(history.dateHourAction | date: 'HH:mm'){ às } {{
+          <td>{{ history.monthReference | date: 'MM/yyyy'}}</td>
+          <td>{{ history.dateHourAction | date: 'dd/MM/yyyy' }} @if(history.dateHourAction | date: 'HH:mm'){ at } {{
             history.dateHourAction | date: 'HH:mm' }} </td>
           <td>{{ history.registrationName }}</td>
         </tr>

@@ -74,7 +74,7 @@ export interface MockMaterialService {
   descriptionGroup?: string | null;
   descriptionTypeMaterial?: string | null;
   descriptionSupply?: string | null;
-  descriptionManegement?: string | null;
+  descriptionManagement?: string | null;
   descriptionRule?: string | null;
   codeSaab?: string | null;
   warningGeneral?: string | null;

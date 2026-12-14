@@ -5,7 +5,7 @@ export interface MaterialServiceResponse {
   startDate?: Date | null;
   description: string;
   descriptionSupply?: string | null;
-  descriptionManegement?: string | null;
+  descriptionManagement?: string | null;
   descriptionGroup?: string | null;
   descriptionRule?: string | null;
   descriptionTypeMaterial?: string | null;
